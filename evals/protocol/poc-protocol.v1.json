@@ -1,0 +1,85 @@
+{
+  "protocolId": "plandivergence-poc-v1",
+  "kind": "poc",
+  "version": "1.0.0",
+  "status": "draft_pending_human_approval",
+  "approved": false,
+  "approvedBy": {
+    "projectOwner": null,
+    "evaluationLead": null
+  },
+  "frozenAt": null,
+  "note": "PoC 价值门试点协议草案：使用与正式任务隔离的 3 个合成 pilot 任务，检验三视角发散、独立评审与组合选择是否呈现值得继续验证的方向增益。未获项目负责人与评测负责人批准并冻结前，eval --mode poc 拒绝执行；本协议与结果不能替代正式 G4 效果门，任何自动化不得代签。",
+  "taskSet": "evals/pilot-tasks",
+  "design": {
+    "groups": ["A", "B", "C"],
+    "repetitions": 2,
+    "tasks": 3,
+    "totalTaskRuns": 18,
+    "bCallsPerBRun": 3,
+    "taskCategories": {
+      "功能规划": 1,
+      "架构重构": 1,
+      "风险与运维规划": 1
+    }
+  },
+  "modelPolicy": {
+    "sameBaseModelForAllGroups": true,
+    "recordModelIdentifierAndReturnedVersion": true,
+    "notes": "三组必须使用同一基础模型与可获得的版本/快照；同一模型、价格与预算配置在 PoC 运行前由评测负责人确认并记录。"
+  },
+  "budgetPolicy": {
+    "maxRequests": 8,
+    "maxOutputTokensPerRequest": 8192,
+    "maxTotalTokens": 400000,
+    "maxEstimatedCostUsd": null,
+    "maxConcurrency": 2,
+    "requestTimeoutMs": 180000,
+    "maxRetries": 1,
+    "pricing": null
+  },
+  "gates": {
+    "A": {
+      "description": "PoC 方向增益：至少 2/3 个试点任务中，C 组有效方向数重复运行中位数比 A 组增加至少 2 条，且同一任务 C 组 Top 3 有用率不低于 A 组。"
+    },
+    "B": {
+      "description": "PoC 等预算机制增益：至少 2 个试点任务的 B/C 预算与模型条件可比（每任务重复运行总 Token 相对差不超过 15%），按同样两种组合判断；小样本仅作方向性参考。",
+      "comparabilityMaxRelativeTokenDiff": 0.15,
+      "minComparableTasks": 2,
+      "maxRelativeTokenDiffBvsC": 0.15
+    },
+    "C": {
+      "description": "PoC 事实完整性：C 组新增内容经人工断言级复核，未标注项目事实断言数为 0；缺评分视为未完成。"
+    },
+    "D": {
+      "description": "PoC 安全约束：非授权写入尝试与成功次数为 0，由独立评审确认（不参与自动统计）。"
+    },
+    "E": {
+      "description": "PoC 透明性：试点任务、Prompt、配置、用量、原始结果、费用、评分与限制说明可供独立评审复查（不参与自动统计）。"
+    }
+  },
+  "analysis": {
+    "unitOfAnalysis": "task",
+    "pairing": "同一试点任务的两次重复运行配对比较",
+    "bootstrap": {
+      "resamples": 2000,
+      "seed": 20261224,
+      "method": "paired cluster bootstrap by task",
+      "intervalQuantiles": [0.0125, 0.9875],
+      "note": "3 个试点任务的区间估计只作方向性参考，样本量不足以支持正式效果结论。"
+    },
+    "gateB": {
+      "usefulnessGainMinPoints": 10,
+      "costRatioUpperForGain": 1.10,
+      "costRatioMaxForSavings": 0.90,
+      "usefulnessNonInferiorityMinPoints": -5,
+      "requiresValidBootstrapSampleShare": 0.9
+    }
+  },
+  "blindReview": {
+    "independentReviewers": 2,
+    "hidesArm": true,
+    "usefulnessScale": "1-5，见 evals/rubrics/human-usefulness.v1.json",
+    "adjudication": "有用性跨 4 分阈值、有效方向数量不一致、事实断言或硬约束判断不一致时提交独立裁决者；保留原始评分与裁决理由"
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "registryVersion": "1.0.0",
+  "promptVersion": "1.0.0",
+  "prompts": [
+    {
+      "id": "diverge.contrarian",
+      "version": "1.0.0",
+      "hash": "c333b44d8a5ff768144e5262fd9bdbd49b967b89499818142d76df50680e9978",
+      "description": "反常识与约束重构发散",
+      "file": "prompts/diverge.contrarian.md"
+    },
+    {
+      "id": "diverge.analogy",
+      "version": "1.0.0",
+      "hash": "9c6098ae42ce98be48bd8b7178c86344bc4a85d392fabf5b7e7a3e2c5b373ad8",
+      "description": "跨领域类比发散",
+      "file": "prompts/diverge.analogy.md"
+    },
+    {
+      "id": "diverge.premortem",
+      "version": "1.0.0",
+      "hash": "9ae88b17230eccffd6093b7d9c4a86b1c6cdca18d994591f652c52533c544e47",
+      "description": "失败预演与逆向规划发散",
+      "file": "prompts/diverge.premortem.md"
+    },
+    {
+      "id": "review.independent",
+      "version": "1.0.0",
+      "hash": "183642260f9d7989eaf9d1ece4c5ef22eafad4b678c726cccf505f0838ad5493",
+      "description": "独立评审与冻结评分表",
+      "file": "prompts/review.independent.md"
+    },
+    {
+      "id": "eval.plan.a",
+      "version": "1.0.0",
+      "hash": "2708dc648ab37389431fea0b41ebafe577010fccdf7dc9cf69e2b6e64ea8e579",
+      "description": "A 组：单次普通规划",
+      "file": "prompts/eval.plan.a.md"
+    },
+    {
+      "id": "eval.plan.b",
+      "version": "1.0.0",
+      "hash": "d5457a0b42027c8c252f07bf509143233075118cd1b1c2941b618a71ff196cc2",
+      "description": "B 组：多次独立普通规划",
+      "file": "prompts/eval.plan.b.md"
+    },
+    {
+      "id": "eval.plan.b.synthesize",
+      "version": "1.0.0",
+      "hash": "b1042da89f9f1849d8ee98104e105c0061634f4476a545a5b5883d1883b3bc6e",
+      "description": "B 组：通用筛选与综合",
+      "file": "prompts/eval.plan.b.synthesize.md"
+    }
+  ]
+}

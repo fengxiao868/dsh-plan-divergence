@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BudgetPolicySchema",
+  "type": "object",
+  "properties": {
+    "maxRequests": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "maxOutputTokensPerRequest": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "maxTotalTokens": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "maxEstimatedCostUsd": {
+      "anyOf": [
+        {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "maxConcurrency": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "requestTimeoutMs": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "maxRetries": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "pricing": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "inputUsdPerMillion": {
+              "type": "number",
+              "minimum": 0
+            },
+            "outputUsdPerMillion": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "inputUsdPerMillion",
+            "outputUsdPerMillion"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "maxRequests",
+    "maxOutputTokensPerRequest",
+    "maxTotalTokens",
+    "maxEstimatedCostUsd",
+    "maxConcurrency",
+    "requestTimeoutMs",
+    "maxRetries",
+    "pricing"
+  ]
+}

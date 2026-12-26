@@ -1,0 +1,16 @@
+{
+  "candidateId": "C01",
+  "assumptionId": "CA1",
+  "verificationAction": "按候选的最小验证动作：挑选一个真实、低风险的小案例，用人工步骤端到端走完一次，并记录耗时最长与最易出错的环节",
+  "actualResult": "示例记录（仅演示格式）：受试者在 3 分钟内完成了首次记录与找回，并在访谈中表示“能马上找回”比协作更迫切。",
+  "status": "supported",
+  "evidenceRefs": [
+    {
+      "evidenceId": "EV-demo-1",
+      "source": "用户访谈记录（示例）",
+      "summary": "5 名受试者中有 4 名在首次试用后能独立完成记录与找回"
+    }
+  ],
+  "recordedBy": "示例记录人（请替换为真实姓名）",
+  "confirmationStatement": "以上为受试者反馈的整理记录，仅作为待复核证据，不自动成为项目事实。"
+}

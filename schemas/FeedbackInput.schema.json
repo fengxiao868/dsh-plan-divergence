@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FeedbackInputSchema",
+  "type": "object",
+  "properties": {
+    "candidateId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "assumptionId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "reviewId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "verificationAction": {
+      "type": "string",
+      "minLength": 1
+    },
+    "actualResult": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "supported",
+        "refuted",
+        "inconclusive"
+      ]
+    },
+    "evidenceRefs": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "evidenceId": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1
+          },
+          "summary": {
+            "type": "string"
+          },
+          "contentHash": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        },
+        "required": [
+          "source"
+        ]
+      }
+    },
+    "recordedBy": {
+      "type": "string",
+      "minLength": 1
+    },
+    "confirmationStatement": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "candidateId",
+    "verificationAction",
+    "actualResult",
+    "status",
+    "evidenceRefs",
+    "recordedBy"
+  ]
+}

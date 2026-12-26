@@ -1,0 +1,108 @@
+{
+  "name": "dsh-plan-divergence",
+  "version": "0.1.0",
+  "description": "PlanDivergence design lab and planning engine for DeepSeek Harness: a multi-mode design workbench with optional AI review, plus controlled plan divergence, independent review and human-gated plan deltas.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/dsh-plugin/index.js",
+  "author": "fengxiao868",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/fengxiao868/dsh-plan-divergence.git"
+  },
+  "homepage": "https://github.com/fengxiao868/dsh-plan-divergence#readme",
+  "bugs": {
+    "url": "https://github.com/fengxiao868/dsh-plan-divergence/issues"
+  },
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "planning",
+    "design-workbench",
+    "ai-review"
+  ],
+  "engines": {
+    "node": ">=22",
+    "dsh": "^0.3.0-rc.5"
+  },
+  "bin": {
+    "plan-divergence": "./dist/cli/index.js",
+    "plan-divergence-apply": "./dist/trusted-apply/cli.js"
+  },
+  "exports": {
+    ".": "./dist/dsh-plugin/index.js",
+    "./sdk": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./trusted-apply": {
+      "types": "./dist/trusted-apply/index.d.ts",
+      "default": "./dist/trusted-apply/index.js"
+    },
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./client": "./dist/dsh-plugin/client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "icon": "./icon.svg",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar"
+      ]
+    }
+  },
+  "files": [
+    "dist",
+    "prompts",
+    "schemas",
+    "evals",
+    "examples",
+    "adapters",
+    "packages",
+    "scripts",
+    "locale",
+    "docs",
+    "assets",
+    "screenshots.json",
+    "cordis.patch.yml",
+    "icon.svg",
+    "README.md",
+    "LICENSE",
+    "SECURITY.md",
+    "CHANGELOG.md",
+    "CONTRIBUTING.md",
+    "CODE_OF_CONDUCT.md",
+    "package.json"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node scripts/build-plugin.mjs && node scripts/export-prompts.mjs && node scripts/export-schemas.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "verify": "npm run typecheck && npm run test:coverage && npm run build && node scripts/verify-dist.mjs",
+    "cli": "node dist/cli/index.js",
+    "plugin:check": "node scripts/check-bundle.mjs",
+    "sbom": "node scripts/generate-sbom.mjs",
+    "checksums": "node scripts/generate-checksums.mjs"
+  },
+  "dependencies": {
+    "commander": "^14.0.0",
+    "diff": "^10.0.1",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@vitest/coverage-v8": "^4.0.0",
+    "esbuild": "^0.27.0",
+    "typescript": "^5.9.0",
+    "vitest": "^4.0.0"
+  }
+}

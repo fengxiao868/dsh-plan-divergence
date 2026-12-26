@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "PlanDivergence design lab",
+    "description": "Adds a multi-mode design lab to the DSH sidebar: game design (Direct + Creative dual track), product/service, brand/campaign, content/story, course/learning and custom topics; choose Creative four-stage or Direct single-shot, and optionally run two independent AI reviewers with user-defined criteria. Also includes the plan-divergence workflow and plan_divergence tool for freezing context, divergence, review, proposed plan deltas and human-gated merging. Defaults to an offline mock provider, never calls a real model automatically and never writes a formal plan."
+  }
+}

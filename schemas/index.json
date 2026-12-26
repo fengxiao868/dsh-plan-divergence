@@ -1,0 +1,94 @@
+{
+  "schemaVersion": "1.0.0",
+  "generatedBy": "scripts/export-schemas.mjs",
+  "schemas": [
+    {
+      "name": "ContextSnapshotSchema",
+      "file": "schemas/ContextSnapshot.schema.json"
+    },
+    {
+      "name": "BriefInputSchema",
+      "file": "schemas/BriefInput.schema.json"
+    },
+    {
+      "name": "ClaimSchema",
+      "file": "schemas/Claim.schema.json"
+    },
+    {
+      "name": "ClaimDraftSchema",
+      "file": "schemas/ClaimDraft.schema.json"
+    },
+    {
+      "name": "CandidateDraftSchema",
+      "file": "schemas/CandidateDraft.schema.json"
+    },
+    {
+      "name": "CandidateSchema",
+      "file": "schemas/Candidate.schema.json"
+    },
+    {
+      "name": "CandidateSetSchema",
+      "file": "schemas/CandidateSet.schema.json"
+    },
+    {
+      "name": "RawCandidateLogSchema",
+      "file": "schemas/RawCandidateLog.schema.json"
+    },
+    {
+      "name": "ReviewDraftSchema",
+      "file": "schemas/ReviewDraft.schema.json"
+    },
+    {
+      "name": "ReviewSchema",
+      "file": "schemas/Review.schema.json"
+    },
+    {
+      "name": "ReviewSetSchema",
+      "file": "schemas/ReviewSet.schema.json"
+    },
+    {
+      "name": "SelectionSchema",
+      "file": "schemas/Selection.schema.json"
+    },
+    {
+      "name": "PlanDeltaCoreSchema",
+      "file": "schemas/PlanDeltaCore.schema.json"
+    },
+    {
+      "name": "PlanDeltaSchema",
+      "file": "schemas/PlanDelta.schema.json"
+    },
+    {
+      "name": "ApprovalRequestSchema",
+      "file": "schemas/ApprovalRequest.schema.json"
+    },
+    {
+      "name": "FeedbackInputSchema",
+      "file": "schemas/FeedbackInput.schema.json"
+    },
+    {
+      "name": "FeedbackRecordSchema",
+      "file": "schemas/FeedbackRecord.schema.json"
+    },
+    {
+      "name": "FeedbackBatchSchema",
+      "file": "schemas/FeedbackBatch.schema.json"
+    },
+    {
+      "name": "ApprovalRecordSchema",
+      "file": "schemas/ApprovalRecord.schema.json"
+    },
+    {
+      "name": "ApprovalDecisionSchema",
+      "file": "schemas/ApprovalDecision.schema.json"
+    },
+    {
+      "name": "ApplyResultSchema",
+      "file": "schemas/ApplyResult.schema.json"
+    },
+    {
+      "name": "BudgetPolicySchema",
+      "file": "schemas/BudgetPolicy.schema.json"
+    }
+  ]
+}

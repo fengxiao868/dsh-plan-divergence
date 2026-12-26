@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ApprovalDecisionSchema",
+  "type": "object",
+  "properties": {
+    "approved": {
+      "type": "boolean"
+    },
+    "approvedActor": {
+      "type": "string",
+      "minLength": 1
+    },
+    "authorizationEvidence": {
+      "type": "string",
+      "minLength": 1
+    },
+    "assurance": {
+      "type": "string",
+      "enum": [
+        "trusted-host-human",
+        "independent-os-identity",
+        "local-terminal-confirmation"
+      ]
+    },
+    "decidedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?Z$"
+    },
+    "statement": {
+      "type": "string"
+    },
+    "reason": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "approved",
+    "assurance",
+    "decidedAt"
+  ]
+}

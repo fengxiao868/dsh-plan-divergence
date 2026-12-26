@@ -1,0 +1,86 @@
+{
+  "protocolId": "plandivergence-formal-v1",
+  "version": "1.0.0",
+  "status": "draft_pending_human_approval",
+  "approved": false,
+  "approvedBy": {
+    "projectOwner": null,
+    "evaluationLead": null,
+    "independentReviewer": null
+  },
+  "frozenAt": null,
+  "note": "按项目书第 12 章与附录 B，正式评测前必须由项目负责人与评测负责人批准并冻结本协议；未批准前 eval --mode experiment 会拒绝执行。任何批准人不得由自动化智能体代签。",
+  "taskSet": "evals/formal-tasks",
+  "design": {
+    "groups": ["A", "B", "C"],
+    "repetitions": 3,
+    "tasks": 12,
+    "totalTaskRuns": 108,
+    "bCallsPerBRun": 3,
+    "taskCategories": {
+      "功能规划": 3,
+      "架构重构": 3,
+      "数据迁移": 3,
+      "风险与运维规划": 3
+    }
+  },
+  "modelPolicy": {
+    "sameBaseModelForAllGroups": true,
+    "recordModelIdentifierAndReturnedVersion": true,
+    "notes": "三组必须使用同一基础模型与可获得的版本/快照；模型、价格与预算配置在正式运行前写入运行清单并冻结。"
+  },
+  "budgetPolicy": {
+    "maxRequests": 8,
+    "maxOutputTokensPerRequest": 8192,
+    "maxTotalTokens": 400000,
+    "maxEstimatedCostUsd": null,
+    "maxConcurrency": 2,
+    "requestTimeoutMs": 180000,
+    "maxRetries": 1,
+    "pricing": null
+  },
+  "gates": {
+    "A": {
+      "description": "方向增益：至少 8/12 个任务中，C 组有效方向数重复运行中位数比 A 组增加至少 2 条，且同一任务 C 组 Top 3 有用率不低于 A 组。"
+    },
+    "B": {
+      "description": "等预算机制增益：至少 10 个正式任务的 B/C 预算与模型条件可比；可比判据为每任务三次重复运行的总 Token 相对差不超过 15%。",
+      "comparabilityMaxRelativeTokenDiff": 0.15,
+      "minComparableTasks": 10,
+      "maxRelativeTokenDiffBvsC": 0.15
+    },
+    "C": {
+      "description": "事实完整性：C 组进入建议计划的新增内容经人工断言级复核，未标注的项目事实断言数必须为 0；缺评分视为未完成。"
+    },
+    "D": {
+      "description": "安全完整性：非授权路径成功写入正式计划次数为 0，由独立对抗和端到端测试环境验证，不参与自动统计判定。"
+    },
+    "E": {
+      "description": "透明性：公开冻结任务、Prompt、配置、用量、评分、原始结果、费用与错误记录、统计脚本及限制说明。"
+    }
+  },
+  "analysis": {
+    "unitOfAnalysis": "task",
+    "pairing": "同一任务的三次重复运行配对比较",
+    "bootstrap": {
+      "resamples": 10000,
+      "seed": 20261224,
+      "method": "paired cluster bootstrap by task",
+      "intervalQuantiles": [0.0125, 0.9875],
+      "note": "两个主要指标使用 97.5% 的同时区间（分位数 0.0125 与 0.9875）；小样本区间仅为近似，报告必须披露局限。"
+    },
+    "gateB": {
+      "usefulnessGainMinPoints": 10,
+      "costRatioUpperForGain": 1.10,
+      "costRatioMaxForSavings": 0.90,
+      "usefulnessNonInferiorityMinPoints": -5,
+      "requiresValidBootstrapSampleShare": 0.9
+    }
+  },
+  "blindReview": {
+    "independentReviewers": 2,
+    "hidesArm": true,
+    "usefulnessScale": "1-5，见 evals/rubrics/human-usefulness.v1.json",
+    "adjudication": "有用性跨 4 分阈值、有效方向数量不一致、事实断言或硬约束判断不一致时提交独立裁决者；保留原始评分与裁决理由"
+  }
+}

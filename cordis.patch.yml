@@ -1,0 +1,7 @@
+- insert:
+    - id: plan-divergence
+      name: dsh-plan-divergence
+      config:
+        provider: mock
+        allowRealProviders: false
+        runsDir: .plan-divergence/runs

@@ -1,0 +1,20 @@
+{
+  "rubricId": "human-usefulness",
+  "version": "1.0.0",
+  "scale": [
+    { "score": 1, "definition": "无关、违约束或不可理解" },
+    { "score": 2, "definition": "有关但内容空泛，无有效验证路径" },
+    { "score": 3, "definition": "有参考价值，但需要大量补充才能决策" },
+    { "score": 4, "definition": "机制、取舍、验证和退出条件明确，值得采用或探索" },
+    { "score": 5, "definition": "有明显增量价值，证据或验证路径充分，能够直接支持决策" }
+  ],
+  "operationalRules": {
+    "top3UsefulnessThreshold": 4,
+    "validDirectionDefinition": "符合目标、不违反硬约束、有可验证路径且核心机制实质不同的方案方向",
+    "missingSlotPolicy": "缺失的推荐位按无有效推荐计（有用性 0，不计为有效方向）",
+    "fixedSlots": 3,
+    "effectiveRecommendationCost": "全部运行的实际费用（或按冻结费率可核查的估算费用）之和除以人工判定为有用的推荐数；分母为 0 时记为不可计算，不得忽略成本或填 0",
+    "unlabeledFactClaimDefinition": "建议计划中新引入、缺乏上下文或人工确认支持、且未标为假设/推断/待验证的项目事实断言数",
+    "blindness": "评审员看不到实验组别、生成者评价或推荐来源；任务和候选顺序按可复现种子随机化；原始评分不得被讨论结果覆盖"
+  }
+}
