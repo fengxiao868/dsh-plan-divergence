@@ -321,5 +321,8 @@ describe('run store, artifacts, manifest and exclusive locks', () => {
       expect(() => acquireRunLock(runDir, bad as never)).toThrow(/finite number of milliseconds/)
       expect(fs.existsSync(lockFile)).toBe(false)
     }
+    const missingDir = path.join(root, 'not-created')
+    expect(() => acquireRunLock(missingDir, { staleMs: Number.NaN })).toThrow(/finite number of milliseconds/)
+    expect(fs.existsSync(missingDir)).toBe(false)
   })
 })

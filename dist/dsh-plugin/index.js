@@ -24942,12 +24942,24 @@ function acquireRunLock(runDir, options = {}) {
   const acquiredAt = nowIso();
   const owner = { pid: process.pid, hostname: HOST, token, acquiredAt, heartbeatAt: acquiredAt };
   const acquire = () => {
+    let fd = null;
     try {
-      const fd = fs4.openSync(lockFile, "wx", 384);
+      fd = fs4.openSync(lockFile, "wx", 384);
       fs4.writeFileSync(fd, JSON.stringify(owner));
       fs4.closeSync(fd);
+      fd = null;
       return true;
     } catch (error62) {
+      if (fd !== null) {
+        try {
+          fs4.closeSync(fd);
+        } catch {
+        }
+        try {
+          fs4.unlinkSync(lockFile);
+        } catch {
+        }
+      }
       if (error62.code === "EEXIST") return false;
       throw error62;
     }
@@ -24958,6 +24970,14 @@ function acquireRunLock(runDir, options = {}) {
       const stat = fs4.statSync(lockFile);
       if (Date.now() - stat.mtimeMs > staleMs) stale = true;
     } catch {
+    }
+    if (stale) {
+      try {
+        const refreshed = fs4.statSync(lockFile);
+        if (Date.now() - refreshed.mtimeMs <= staleMs) stale = false;
+      } catch {
+        stale = false;
+      }
     }
     if (stale) {
       try {

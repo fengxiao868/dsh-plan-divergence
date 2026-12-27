@@ -31,7 +31,7 @@
 - `assertNoLinksBelow` 拒绝符号链接/联接点路径组件（测试覆盖目录联接点；无权限创建链接的环境会跳过该路径断言但仍保留代码控制）。
 - 写入使用临时文件 + rename 的原子写；失败清理临时文件；存储错误统一包装。
 - 输入与产物大小限制（NFR-09）：`src/security/limits.ts` 在写盘/读盘前强制执行 brief/plan/JSON 产物/文本产物/单条反馈/诊断导出的字节上限（默认 1 MiB / 5 MiB / 8 MiB / 16 MiB / 256 KiB / 32 MiB），可通过 `PLAN_DIVERGENCE_MAX_*_BYTES` 环境变量或 SDK 选项覆盖；非法或非正整数值报 `LIMIT_CONFIG_INVALID` 并拒绝运行，超限报 `INPUT_TOO_LARGE` / `ARTIFACT_TOO_LARGE` / `FEEDBACK_TOO_LARGE` / `EXPORT_TOO_LARGE`，在写入前检查以避免留下部分文件。
-- 运行级独占锁（`.lock`）：记录 PID、主机名、随机 token 与获取/心跳时间；持有期间每 30 秒续期心跳（`staleMs`/`heartbeatMs` 必须是有限毫秒数并受上下界约束，NaN/Infinity/越界值在创建锁或定时器前报 `LOCK_OPTIONS_INVALID`）；连续 15 分钟无心跳才视为陈旧并允许回收。回收是心跳租约语义，不因记录的 PID 仍存活而否决，避免 PID 被无关进程复用时永久死锁；释放仅删除自己 token 对应的锁；锁竞争返回 `RUN_LOCKED`。锁不是跨主机分布式锁。
+- 运行级独占锁（`.lock`）：记录 PID、主机名、随机 token 与获取/心跳时间；持有期间每 30 秒续期心跳（`staleMs`/`heartbeatMs` 必须是有限毫秒数并受上下界约束，NaN/Infinity/越界值在创建锁或定时器前报 `LOCK_OPTIONS_INVALID`）；连续 15 分钟无心跳才视为陈旧并允许回收，删除前再次检查 mtime 防止误删刚续期的锁；锁文件写入/关闭失败时关闭 fd 并清理半写锁。回收是心跳租约语义，不因记录的 PID 仍存活而否决，避免 PID 被无关进程复用时永久死锁；释放仅删除自己 token 对应的锁；锁竞争返回 `RUN_LOCKED`。锁不是跨主机分布式锁；两进程同时回收同一陈旧锁的极窄窗口不提供跨主机强保证。
 
 ### 2.2 上下文与确认
 

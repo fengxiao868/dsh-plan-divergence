@@ -1,6 +1,6 @@
 {
   "name": "dsh-plan-divergence",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "PlanDivergence design lab and planning engine for DeepSeek Harness: a multi-mode design workbench with optional AI review, plus controlled plan divergence, independent review and human-gated plan deltas.",
   "license": "MIT",
   "type": "module",

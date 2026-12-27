@@ -305,12 +305,26 @@ export function acquireRunLock(runDir: string, options: { staleMs?: number; hear
   const acquiredAt = nowIso()
   const owner: RunLockOwner = { pid: process.pid, hostname: HOST, token, acquiredAt, heartbeatAt: acquiredAt }
   const acquire = (): boolean => {
+    let fd: number | null = null
     try {
-      const fd = fs.openSync(lockFile, 'wx', 0o600)
+      fd = fs.openSync(lockFile, 'wx', 0o600)
       fs.writeFileSync(fd, JSON.stringify(owner))
       fs.closeSync(fd)
+      fd = null
       return true
     } catch (error) {
+      if (fd !== null) {
+        try {
+          fs.closeSync(fd)
+        } catch {
+          /* ignore close failure during cleanup */
+        }
+        try {
+          fs.unlinkSync(lockFile)
+        } catch {
+          /* ignore unlink failure during cleanup */
+        }
+      }
       if ((error as NodeJS.ErrnoException).code === 'EEXIST') return false
       throw error
     }
@@ -322,6 +336,16 @@ export function acquireRunLock(runDir: string, options: { staleMs?: number; hear
       if (Date.now() - stat.mtimeMs > staleMs) stale = true
     } catch {
       /* lock disappeared meanwhile */
+    }
+    if (stale) {
+      // Re-check immediately before removal so a heartbeat renewal that landed
+      // after our first stat is not mistaken for a dead lease.
+      try {
+        const refreshed = fs.statSync(lockFile)
+        if (Date.now() - refreshed.mtimeMs <= staleMs) stale = false
+      } catch {
+        stale = false
+      }
     }
     if (stale) {
       try {
