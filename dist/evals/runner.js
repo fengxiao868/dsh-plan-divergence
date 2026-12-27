@@ -486,7 +486,7 @@ export function analyzeEvaluationDirectory(outDirInput, options = {}) {
     const summary = fs.existsSync(path.join(outDir, 'summary.json')) ? JSON.parse(fs.readFileSync(path.join(outDir, 'summary.json'), 'utf8')) : {};
     const mappingFile = path.join(outDir, 'blind.mapping.private.json');
     const mapping = fs.existsSync(mappingFile) ? JSON.parse(fs.readFileSync(mappingFile, 'utf8')) : undefined;
-    let ratings = [];
+    const ratings = [];
     const seenRatingKeys = new Set();
     for (const file of options.ratingsFiles ?? []) {
         for (const r of loadRatingsFile(path.resolve(file), mapping)) {

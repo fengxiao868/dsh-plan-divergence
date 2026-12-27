@@ -1,6 +1,7 @@
 // Static checks for the DSH bundle manifest, display resources and bundle entry.
 import fs from 'node:fs'
 import path from 'node:path'
+import vm from 'node:vm'
 import { fileURLToPath } from 'node:url'
 import { pathToFileURL } from 'node:url'
 
@@ -22,13 +23,29 @@ if (pkg.exports?.['./client'] !== './dist/dsh-plugin/client.js') errors.push('pa
 try {
   const clientText = fs.readFileSync(path.join(root, 'dist', 'dsh-plugin', 'client.js'), 'utf8')
   if (!clientText.includes('window.__ModuleLoader__.load')) errors.push('dist/dsh-plugin/client.js does not call window.__ModuleLoader__.load')
-  if (!clientText.includes("id: 'dsh-plan-divergence'")) errors.push('client module id must equal package name dsh-plan-divergence')
-  if (!clientText.includes('sidebar.panellist') || !clientText.includes("name: 'main'")) errors.push('client module must register the sidebar entry and main panel')
+  if (!/id:\s*['"]dsh-plan-divergence['"]/.test(clientText)) errors.push('client module id must equal package name dsh-plan-divergence')
+  if (!clientText.includes('sidebar.panellist') || !/name:\s*['"]main['"]/.test(clientText)) errors.push('client module must register the sidebar entry and main panel')
   if (/@deepseek-ai\/dsh-client-ui-primitives/.test(clientText)) errors.push('client module must not import Harness UI primitives packages')
   if (/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/.test(clientText)) errors.push('client module must use theme tokens instead of literal colors')
   if (!clientText.includes('overflow-y:auto') || !clientText.includes('flex:1 1 0%') || !clientText.includes('min-height:0')) errors.push('client panel root must fill the host column and scroll vertically')
   if (!clientText.includes('game: { zh: EXAMPLE_BRIEF_ZH')) errors.push('game topic must map to the game example brief')
   if (!clientText.includes('.pd-field-head .pd-label{flex:0 0 auto;white-space:nowrap;}')) errors.push('field-head labels must not wrap beside long hints')
+  // Execute the bundled browser module with a fake loader/React to check that
+  // the modular client still evaluates and exports the DSH client contract.
+  let loaded = null
+  vm.runInNewContext(clientText, { window: { __ModuleLoader__: { load(def) { loaded = def } } } })
+  if (!loaded || loaded.id !== pkg.name || typeof loaded.factory !== 'function') {
+    errors.push('client bundle did not register the expected module loader definition')
+  } else {
+    const fakeReact = { createElement: () => null, useState: (value) => [value, () => {}], useEffect: () => {}, useRef: (value) => ({ current: value }) }
+    const mod = loaded.factory((name) => {
+      if (name === 'react') return fakeReact
+      throw new Error(`unexpected client require: ${name}`)
+    })
+    if (!mod || typeof mod.apply !== 'function' || !Array.isArray(mod.inject) || !mod.inject.includes('slots') || !mod.inject.includes('locale')) {
+      errors.push('client bundle factory did not return the expected apply/inject module')
+    }
+  }
 } catch (e) { errors.push(`client bundle check failed: ${e.message}`) }
 for (const locale of ['en', 'zh']) {
   try {

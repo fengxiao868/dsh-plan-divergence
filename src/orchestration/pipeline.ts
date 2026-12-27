@@ -16,7 +16,7 @@ import { SelectionSchema, type Selection } from '../domain/contracts/selection.j
 import { PlanDeltaSchema, ApprovalRequestSchema, type PlanDelta, type ApprovalRequest } from '../domain/contracts/delta.js'
 import { FeedbackInputSchema, type FeedbackRecord } from '../domain/contracts/feedback.js'
 import { defaultBudgetPolicy, type BudgetPolicy } from '../domain/contracts/budget.js'
-import { hashText, sha256Hex } from '../domain/shared/canonical.js'
+import { sha256Hex } from '../domain/shared/canonical.js'
 import { nowIso } from '../domain/shared/ids.js'
 import { BudgetExceededError, ConflictError, IncompleteError, NotFoundError, ProviderError, ValidationError } from '../domain/shared/errors.js'
 import { buildClient, type ClientBuildOptions, type ProviderSelector } from '../gateway/factory.js'
@@ -32,7 +32,6 @@ import {
   writeAuditCheckpoint,
 } from '../storage/audit-log.js'
 import {
-  MANIFEST_FILE,
   acquireRunLock,
   initRun,
   openRun,

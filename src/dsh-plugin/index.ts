@@ -1060,7 +1060,7 @@ export function createPlanDivergenceTool(ctx: MinimalToolContext, rawConfig?: Pl
         }
         case 'results': {
           const runId = neededRun(args)
-          const { cwd: wsCwd, runsRoot, runDir } = await workspace(cwd, runId)
+          const { cwd: wsCwd, runDir } = await workspace(cwd, runId)
           const dir = runDir as string
           const kind = args.kind ?? 'all'
           const read = <T = unknown>(name: string): T | null => {

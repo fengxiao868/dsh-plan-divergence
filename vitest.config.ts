@@ -21,7 +21,7 @@ export default defineConfig({
       thresholds: {
         lines: 85,
         // Full shipped-source denominator (CLI entrypoints included): measured
-        // branches were 76.41% on 2026-12-27. The branch gate is set to 75
+        // branches were 76.44% on 2026-12-27. The branch gate is set to 75
         // instead of pretending 85 is covered by excluding files.
         branches: 75,
         functions: 85,

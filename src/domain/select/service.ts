@@ -1,4 +1,4 @@
-import { SelectionSchema, SLOT_LABELS, type Recommendation, type Selection, type SelectionSlot } from '../contracts/selection.js'
+import { SelectionSchema, SLOT_LABELS, type Recommendation, type Selection } from '../contracts/selection.js'
 import type { Candidate, CandidateSet } from '../contracts/candidate.js'
 import type { ContextSnapshot } from '../contracts/context.js'
 import type { Review, ReviewSet } from '../contracts/review.js'
@@ -62,7 +62,6 @@ function num(score: number | 'unknown'): number {
  */
 export function buildSelectionCore(candidateSet: CandidateSet, reviewSet: ReviewSet): SelectionCore {
   const candidates = candidateSet.candidates
-  const byId = new Map(candidates.map((c) => [c.candidateId, c]))
   const reviewById = new Map(reviewSet.reviews.map((r) => [r.candidateId, r]))
   const mechanismGroups: Record<string, string> = {}
   for (const c of candidates) mechanismGroups[c.candidateId] = c.normalizationGroup ?? 'G-ungrouped'

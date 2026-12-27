@@ -224,6 +224,7 @@ function parseUserData(request: LLMRequest): unknown {
     try {
       return JSON.parse(request.user.slice(start, end + 1))
     } catch {
+      /* not a JSON payload; fall through to alternate parsing */
     }
   }
   return null
@@ -431,7 +432,7 @@ function mockCreative(kind: string, meta: MetadataLike): unknown {
     const rubricCriteria = Array.isArray(meta.rubricCriteria)
       ? (meta.rubricCriteria as Array<Record<string, unknown>>).map((c, i) => ({ id: String(c.id ?? `c${i + 1}`), label: String(c.label ?? `标准${i + 1}`) }))
       : []
-    const criteria = rubricCriteria.length > 0 ? rubricCriteria : defaultCriteria.map((id, i) => ({ id, label: id }))
+    const criteria = rubricCriteria.length > 0 ? rubricCriteria : defaultCriteria.map((id) => ({ id, label: id }))
     const general = meta.reviewDomain === 'general'
     const baseSet = general ? [8, 7, 8, 7, 8] : [8, 8, 7, 7, 8]
     const deltaSet = reviewer === 'designer' ? [0, 0, 0, 0, 0] : [-1, 1, -1, 1, 0]

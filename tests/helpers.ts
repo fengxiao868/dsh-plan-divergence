@@ -49,7 +49,7 @@ export async function createReviewedRun(runDirName = 'demo'): Promise<{ runsRoot
 export async function createMergedRun(select?: string[], runDirName = 'demo'): Promise<{ runsRoot: string; runDir: string; runId: string; contextHash: string; targetPlanPath: string }> {
   const runsRoot = tempDir('run-')
   const created = createRunContext({ runsRoot, runDirName, briefMarkdown: exampleBrief(), planText: examplePlan(), briefLabel: 'brief.md' })
-  let targetPlanPath = path.join(runsRoot, 'note-plan.md')
+  const targetPlanPath = path.join(runsRoot, 'note-plan.md')
   fs.writeFileSync(targetPlanPath, examplePlan(), 'utf8')
   // Recreate the run with a concrete file target so the trusted-apply path can target it.
   fs.rmSync(created.runDir, { recursive: true, force: true })

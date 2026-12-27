@@ -2,6 +2,15 @@
 
 本项目遵循语义化版本（`MAJOR.MINOR.PATCH`）。
 
+## [0.1.5] - 2026-12-27
+
+### 改进
+
+- **新增 ESLint 静态检查**：配置 `eslint.config.mjs`（ESLint 10 + typescript-eslint），覆盖源码、测试、脚本与客户端 JS，`npm run lint` 纳入 `npm run verify`；清理了未使用导入/变量、未使用函数与冗余转义等既有问题。
+- **客户端模块化**：将侧边栏客户端的示例简报、多语言文案与 CSS 抽到 `src/dsh-plugin/client/content.js`，纯辅助函数抽到 `src/dsh-plugin/client/helpers.js`；入口文件由约 116KB 降至约 48KB。构建脚本改用 esbuild 将其打包为单个浏览器 IIFE，仍输出到 `dist/dsh-plugin/client.js` 并保持 DSH loader 契约。
+- **产物门槛**：`check-bundle.mjs` 兼容不同引号格式，并在 `vm` 中用假 loader/React 执行打包后的客户端，确认模块 id 与 `apply`/`inject` 导出。
+- **验证**：14 个测试文件、163 项测试通过；全量源码口径 Statements 88.75% / Branches 76.44% / Functions 90.66% / Lines 91.71%。
+
 ## [0.1.4] - 2026-12-27
 
 ### 加固

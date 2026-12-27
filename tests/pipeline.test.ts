@@ -4,7 +4,7 @@ import path from 'node:path'
 import {
   createRunContext, confirmRunContext, exploreRun, reviewRun, mergeRun, recordFeedbackRun, getRunStatus, exportRunDiagnostics,
 } from '../src/orchestration/pipeline.js'
-import { acquireRunLock, openRun, readRunArtifact } from '../src/storage/run-store.js'
+import { acquireRunLock } from '../src/storage/run-store.js'
 import { defaultBudgetPolicy } from '../src/domain/contracts/budget.js'
 import { AuthorizationError, BudgetExceededError, ConflictError, ValidationError, NotFoundError } from '../src/domain/shared/errors.js'
 import { verifyAuditLog, readAuditCheckpoint } from '../src/storage/audit-log.js'

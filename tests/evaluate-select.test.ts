@@ -14,7 +14,7 @@ import type { Candidate, CandidateSet } from '../src/domain/contracts/candidate.
 import type { FeedbackRecord } from '../src/domain/contracts/feedback.js'
 import type { Review } from '../src/domain/contracts/review.js'
 import type { LLMClient, LLMRequest, LLMResponse } from '../src/gateway/types.js'
-import { ValidationError, ProviderError, ConflictError } from '../src/domain/shared/errors.js'
+import { ValidationError, ProviderError } from '../src/domain/shared/errors.js'
 import { exampleBrief, examplePlan, failingClient } from './helpers.js'
 
 type ScoreOverrides = Partial<Record<'goalAlignment' | 'novelty' | 'feasibility' | 'verifiability' | 'riskControl', Score>>
@@ -45,10 +45,6 @@ async function reviewedRun() {
   const candidateSet = normalizeCandidates({ raw, context })
   const reviewSet = await runReview({ runId: 'run_eval', context, candidateSet, promptData, client, model: 'mock', budget, seed: 12 })
   return { context, promptData, candidateSet, reviewSet, client, budget }
-}
-
-function withReview(candidateSet: CandidateSet, reviewSet: ReviewSet, overrides: Record<string, Partial<Review>>): ReviewSet {
-  return { ...reviewSet, reviews: reviewSet.reviews.map((r) => (overrides[r.candidateId] ? { ...r, ...overrides[r.candidateId] } : r)) }
 }
 
 describe('frozen rubric and deterministic admission policy', () => {
@@ -299,7 +295,7 @@ describe('deterministic differentiated portfolio selection', () => {
   })
 
   it('selectPortfolio verifies inputs, builds versioned artifacts and detects tampering', async () => {
-    const { context, candidateSet, reviewSet, promptData, client, budget } = await reviewedRun()
+    const { context, candidateSet, reviewSet } = await reviewedRun()
     const selection = selectPortfolio({ runId: 'run_eval', context, candidateSet, reviewSet })
     expect(selection.version).toBe(1)
     expect(selection.previousSelectionHash).toBeNull()

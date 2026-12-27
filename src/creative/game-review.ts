@@ -89,7 +89,7 @@ function buildRubric(domain: GameReviewDomain, customCriteria?: string): GameRev
     const criteria: GameReviewCriterion[] = rawLines.map((raw, index) => {
       const cleaned = raw
         .replace(/^[-*•]\s*/, '')
-        .replace(/^\d+[\.\)、．]\s*/, '')
+        .replace(/^\d+[.)、．]\s*/, '')
         .replace(/^[（(]\d+[)）]\s*/, '')
         .trim()
       const split = /^(.{1,40}?)[：:]\s*(.+)$/.exec(cleaned)

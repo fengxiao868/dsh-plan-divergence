@@ -475,7 +475,7 @@ export function analyzeEvaluationDirectory(outDirInput: string, options: { ratin
   const summary = fs.existsSync(path.join(outDir, 'summary.json')) ? JSON.parse(fs.readFileSync(path.join(outDir, 'summary.json'), 'utf8')) as { reps?: number; mode?: string } : {}
   const mappingFile = path.join(outDir, 'blind.mapping.private.json')
   const mapping = fs.existsSync(mappingFile) ? JSON.parse(fs.readFileSync(mappingFile, 'utf8')) as Record<string, { taskId: string; arm: EvalArm; rep: number }> : undefined
-  let ratings: EvalSlotRating[] = []
+  const ratings: EvalSlotRating[] = []
   const seenRatingKeys = new Set<string>()
   for (const file of options.ratingsFiles ?? []) {
     for (const r of loadRatingsFile(path.resolve(file), mapping)) {

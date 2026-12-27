@@ -1,6 +1,6 @@
 {
   "name": "dsh-plan-divergence",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "PlanDivergence design lab and planning engine for DeepSeek Harness: a multi-mode design workbench with optional AI review, plus controlled plan divergence, independent review and human-gated plan deltas.",
   "license": "MIT",
   "type": "module",
@@ -86,9 +86,10 @@
     "build": "tsc -p tsconfig.json && node scripts/build-plugin.mjs && node scripts/export-prompts.mjs && node scripts/export-schemas.mjs",
     "prepack": "npm run build",
     "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src tests scripts eslint.config.mjs",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "verify": "npm run typecheck && npm run test:coverage && npm run build && node scripts/verify-dist.mjs",
+    "verify": "npm run lint && npm run typecheck && npm run test:coverage && npm run build && node scripts/verify-dist.mjs",
     "cli": "node dist/cli/index.js",
     "plugin:check": "node scripts/check-bundle.mjs",
     "sbom": "node scripts/generate-sbom.mjs",
@@ -100,10 +101,14 @@
     "zod": "^4.1.0"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@types/node": "^24.0.0",
     "@vitest/coverage-v8": "^4.0.0",
     "esbuild": "^0.27.0",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
     "typescript": "^5.9.0",
+    "typescript-eslint": "^8.77.0",
     "vitest": "^4.0.0"
   }
 }

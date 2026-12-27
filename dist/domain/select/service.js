@@ -34,7 +34,6 @@ function num(score) {
  */
 export function buildSelectionCore(candidateSet, reviewSet) {
     const candidates = candidateSet.candidates;
-    const byId = new Map(candidates.map((c) => [c.candidateId, c]));
     const reviewById = new Map(reviewSet.reviews.map((r) => [r.candidateId, r]));
     const mechanismGroups = {};
     for (const c of candidates)

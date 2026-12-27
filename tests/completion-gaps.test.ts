@@ -2,19 +2,17 @@ import { describe, expect, it } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
 import { runReview, verifyReviewSet, feedbackHashOf } from '../src/domain/evaluate/service.js'
-import { runDivergence } from '../src/domain/divergence/service.js'
-import { normalizeCandidates } from '../src/domain/normalize/service.js'
 import { buildPromptContext } from '../src/domain/context/service.js'
 import { parseBriefMarkdown } from '../src/domain/context/brief-parser.js'
 import { createContextDraft, verifyContextSnapshot } from '../src/domain/context/service.js'
-import { createFeedbackRecord, appendFeedbackRecord, loadFeedbackRecords } from '../src/domain/feedback/service.js'
+import { createFeedbackRecord, appendFeedbackRecord } from '../src/domain/feedback/service.js'
 import { ContextSnapshotSchema } from '../src/domain/contracts/context.js'
 import { CandidateSetSchema } from '../src/domain/contracts/candidate.js'
 import { ReviewSetSchema, type FeedbackRecord } from '../src/domain/contracts/index.js'
 import { MockLLMClient } from '../src/gateway/mock.js'
 import { BudgetManager } from '../src/orchestration/budget.js'
-import { defaultBudgetPolicy, type BudgetTotals } from '../src/domain/contracts/budget.js'
-import { reviewRun, exploreRun, createRunContext, confirmRunContext, exportRunDiagnostics, getRunStatus } from '../src/orchestration/pipeline.js'
+import { defaultBudgetPolicy } from '../src/domain/contracts/budget.js'
+import { reviewRun, createRunContext, exportRunDiagnostics, getRunStatus } from '../src/orchestration/pipeline.js'
 import { createExploredRun, createReviewedRun, failingClient, tempDir, exampleBrief, examplePlan } from './helpers.js'
 import { resolveResourceLimits, DEFAULT_RESOURCE_LIMITS, RESOURCE_LIMIT_ENV, byteLengthOf } from '../src/security/limits.js'
 import { writeArtifact, writeTextArtifact, readRunArtifact, initRun } from '../src/storage/run-store.js'
@@ -23,8 +21,7 @@ import { computeInterRaterAgreement, analyzeEvaluation, renderReportMarkdown, ty
 import { runEvaluation, analyzeEvaluationDirectory, loadRatingsFile } from '../src/evals/runner.js'
 import { rawExample } from './eval-helpers.js'
 import { resolvePackagePath, loadTasks } from '../src/evals/tasks.js'
-import { ValidationError, ConflictError, AuthorizationError } from '../src/domain/shared/errors.js'
-import { hashArtifact } from '../src/domain/shared/canonical.js'
+import { ValidationError } from '../src/domain/shared/errors.js'
 
 async function reviewedArtifacts() {
   const run = await createReviewedRun()
@@ -418,7 +415,7 @@ describe('evaluation completeness: success criteria, PoC mode, model comparabili
 
   it('validates duplicate/invalid ratings and ingests raw reviewer files via the directory analyzer', async () => {
     const outDir = tempDir('eval-reviewers-')
-    const result = await runEvaluation({ mode: 'smoke', provider: 'mock', outDir, reps: 1 })
+    await runEvaluation({ mode: 'smoke', provider: 'mock', outDir, reps: 1 })
     const packets = JSON.parse(fs.readFileSync(path.join(outDir, 'blind.packets.json'), 'utf8')) as Array<{ itemId: string }>
     const makeReviewer = (name: string, mutate?: (rating: { itemId: string; slotIndex: number; usefulness: number; validDirection: boolean; unlabeledFactClaims: number }) => void) => {
       const file = path.join(outDir, `${name}.json`)

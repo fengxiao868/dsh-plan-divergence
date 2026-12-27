@@ -26,7 +26,7 @@ function scriptedClient(responses: Array<Partial<LLMResponse> | (() => Promise<L
   return {
     provider: 'scripted',
     capabilities: { supportsTemperature: true, supportsSeed: true, supportsJsonObject: true, supportsJsonSchema: false, maxOutputTokens: 4096, pricing: null, ...capabilities },
-    async generate(_req, options) {
+    async generate(_req, _options) {
       const next = responses[Math.min(i, responses.length - 1)]
       i += 1
       if (typeof next === 'function') return next()

@@ -138,7 +138,7 @@ describe('brief parser and renderer edge branches', () => {
 
 describe('pipeline extra branches', () => {
   it('supports confirm decisions, rejects pending-only feedback re-review, and handles force/reject flows', async () => {
-    const { runsRoot, runDir } = createExampleRun()
+    const { runDir } = createExampleRun()
     // already frozen run is rejected again
     expect(() => confirmRunContext(runDir, { confirmedBy: '二次' })).toThrow(/already frozen/)
     // fresh draft with explicit decisions

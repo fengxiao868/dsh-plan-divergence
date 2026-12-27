@@ -15,7 +15,7 @@ import { ApprovalRequestSchema, PlanDeltaSchema, type ApprovalRequest, type Plan
 import { SCHEMA_VERSION } from '../domain/contracts/primitives.js'
 import { hashArtifact, hashText, sha256Hex } from '../domain/shared/canonical.js'
 import { nowIso } from '../domain/shared/ids.js'
-import { AuthorizationError, ConflictError, ValidationError } from '../domain/shared/errors.js'
+import { AuthorizationError, ConflictError } from '../domain/shared/errors.js'
 import { verifyApprovalRequest, approvalRequestMatchesDelta, verifyDeltaArtifact } from '../domain/merge/service.js'
 import { assertNoLinksBelow, atomicWriteFile, ensureDir, isPathInside, readJsonFile, resolveInsideRoot } from '../security/paths.js'
 import { acquireRunLock } from '../storage/run-store.js'
@@ -138,13 +138,6 @@ function sealApplyResult(base: Omit<ApplyResult, 'artifactHash'>): ApplyResult {
 
 function recoveryFile(trustedRoot: string, approvalId: string): string {
   return path.join(trustedRoot, 'recovery', `${approvalId}.json`)
-}
-
-function writeRecovery(trustedRoot: string, result: ApplyResult): string {
-  const file = recoveryFile(trustedRoot, result.approvalId)
-  ensureDir(path.dirname(file))
-  atomicWriteFile(file, `${JSON.stringify(result, null, 2)}\n`)
-  return file
 }
 
 /**

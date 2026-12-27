@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import fs from 'node:fs'
 import path from 'node:path'
 import { parseBriefMarkdown, renderBriefMarkdown } from '../src/domain/context/brief-parser.js'
 import { assertContextUsable, assertPlanMatchesSnapshot, buildPromptContext, computeContextHash, confirmContext, createContextDraft, resealContext, verifyContextSnapshot } from '../src/domain/context/service.js'

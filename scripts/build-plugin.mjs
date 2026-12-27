@@ -37,12 +37,25 @@ for (const forbidden of ['requestAndApplyPlanDelta', 'createApprovalAuthority', 
 }
 console.log('bundled DSH plugin -> dist/dsh-plugin/index.js')
 
-// Browser half of the bundle: serve the authored client module at dist/dsh-plugin/client.js.
+// Browser half of the bundle: bundle the modular client entry into one file so
+// DSH still receives a single self-contained module at dist/dsh-plugin/client.js.
 const clientSrc = path.join(root, 'src', 'dsh-plugin', 'client.js')
 const clientOut = path.join(root, 'dist', 'dsh-plugin', 'client.js')
 if (!fs.existsSync(clientSrc)) {
   console.error('src/dsh-plugin/client.js is missing')
   process.exit(1)
 }
-fs.copyFileSync(clientSrc, clientOut)
-console.log('copied DSH client bundle -> dist/dsh-plugin/client.js')
+const clientResult = await build({
+  entryPoints: [clientSrc],
+  outfile: clientOut,
+  bundle: true,
+  platform: 'browser',
+  format: 'iife',
+  target: 'es2022',
+  sourcemap: false,
+  minify: false,
+  legalComments: 'none',
+  logLevel: 'warning',
+})
+if (clientResult.errors.length > 0) process.exit(1)
+console.log('bundled DSH client -> dist/dsh-plugin/client.js')

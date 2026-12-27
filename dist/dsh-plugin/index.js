@@ -21441,7 +21441,7 @@ function mockCreative(kind, meta3) {
     }));
     const defaultCriteria = ["firstHook", "emergentStories", "replayDepth", "originality", "feasibility"];
     const rubricCriteria = Array.isArray(meta3.rubricCriteria) ? meta3.rubricCriteria.map((c, i) => ({ id: String(c.id ?? `c${i + 1}`), label: String(c.label ?? `\u6807\u51C6${i + 1}`) })) : [];
-    const criteria = rubricCriteria.length > 0 ? rubricCriteria : defaultCriteria.map((id, i) => ({ id, label: id }));
+    const criteria = rubricCriteria.length > 0 ? rubricCriteria : defaultCriteria.map((id) => ({ id, label: id }));
     const general = meta3.reviewDomain === "general";
     const baseSet = general ? [8, 7, 8, 7, 8] : [8, 8, 7, 7, 8];
     const deltaSet = reviewer === "designer" ? [0, 0, 0, 0, 0] : [-1, 1, -1, 1, 0];
@@ -22675,7 +22675,7 @@ function computeWeightedScore(scores) {
 function numeric(score) {
   return score === "unknown" ? null : score;
 }
-function enforceReviewPolicy(draft, context, candidate) {
+function enforceReviewPolicy(draft, context, _candidate) {
   const adjustments = [];
   const scores = draft.scores;
   const weighted = computeWeightedScore(scores);
@@ -23216,7 +23216,6 @@ function num(score) {
 }
 function buildSelectionCore(candidateSet, reviewSet) {
   const candidates = candidateSet.candidates;
-  const byId = new Map(candidates.map((c) => [c.candidateId, c]));
   const reviewById = new Map(reviewSet.reviews.map((r) => [r.candidateId, r]));
   const mechanismGroups = {};
   for (const c of candidates) mechanismGroups[c.candidateId] = c.normalizationGroup ?? "G-ungrouped";
@@ -25738,7 +25737,7 @@ function buildRubric(domain2, customCriteria) {
       throw new ValidationError(`\u81EA\u5B9A\u4E49 AI \u5BA1\u6838\u6807\u51C6\u6700\u591A\u652F\u6301 ${MAX_CUSTOM_CRITERIA} \u6761\uFF08\u5F53\u524D ${rawLines.length} \u6761\uFF09\uFF1B\u8BF7\u5408\u5E76\u6216\u7CBE\u7B80\u540E\u91CD\u8BD5`, { count: rawLines.length }, "GAME_REVIEW_CRITERIA_INVALID");
     }
     const criteria = rawLines.map((raw, index) => {
-      const cleaned = raw.replace(/^[-*•]\s*/, "").replace(/^\d+[\.\)、．]\s*/, "").replace(/^[（(]\d+[)）]\s*/, "").trim();
+      const cleaned = raw.replace(/^[-*•]\s*/, "").replace(/^\d+[.)、．]\s*/, "").replace(/^[（(]\d+[)）]\s*/, "").trim();
       const split = /^(.{1,40}?)[：:]\s*(.+)$/.exec(cleaned);
       const label = (split ? split[1] : cleaned).trim().slice(0, 60);
       const description = split && split[2] ? split[2].trim().slice(0, 400) : "\u6309\u7528\u6237\u81EA\u5B9A\u4E49\u5BA1\u6838\u6807\u51C6\u5BF9\u6BCF\u6761\u63D0\u6848\u72EC\u7ACB\u8BC4\u5BA1\uFF1B\u5173\u6CE8\u662F\u5426\u771F\u6B63\u6EE1\u8DB3\u8BE5\u6807\u51C6\uFF0C\u800C\u4E0D\u662F\u7BC7\u5E45\u6216\u672F\u8BED\u591A\u5C11\u3002";
@@ -28335,7 +28334,7 @@ function createPlanDivergenceTool(ctx, rawConfig) {
         }
         case "results": {
           const runId = neededRun(args);
-          const { cwd: wsCwd, runsRoot, runDir } = await workspace(cwd, runId);
+          const { cwd: wsCwd, runDir } = await workspace(cwd, runId);
           const dir = runDir;
           const kind = args.kind ?? "all";
           const read = (name2) => {

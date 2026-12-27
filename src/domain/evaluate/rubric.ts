@@ -40,10 +40,6 @@ function numeric(score: Score): number | null {
   return score === 'unknown' ? null : score
 }
 
-function verdictIf(condition: boolean, from: Verdict, to: Verdict): Verdict {
-  return condition ? to : from
-}
-
 export interface PolicyAdjusted {
   verdict: Verdict
   weightedScore: number | null
@@ -61,7 +57,7 @@ export interface PolicyAdjusted {
  * Unknown scores cannot yield adopt; hard constraint violations and blocking
  * issues cannot yield adopt or experiment.
  */
-export function enforceReviewPolicy(draft: ReviewDraft, context: ContextSnapshot, candidate: Candidate): PolicyAdjusted {
+export function enforceReviewPolicy(draft: ReviewDraft, context: ContextSnapshot, _candidate: Candidate): PolicyAdjusted {
   const adjustments: string[] = []
   const scores = draft.scores
   const weighted = computeWeightedScore(scores)

@@ -37,6 +37,6 @@ export interface PolicyAdjusted {
  * Unknown scores cannot yield adopt; hard constraint violations and blocking
  * issues cannot yield adopt or experiment.
  */
-export declare function enforceReviewPolicy(draft: ReviewDraft, context: ContextSnapshot, candidate: Candidate): PolicyAdjusted;
+export declare function enforceReviewPolicy(draft: ReviewDraft, context: ContextSnapshot, _candidate: Candidate): PolicyAdjusted;
 export { RUBRIC_VERSION };
 export type { Candidate };

@@ -27,16 +27,13 @@ export function computeWeightedScore(scores) {
 function numeric(score) {
     return score === 'unknown' ? null : score;
 }
-function verdictIf(condition, from, to) {
-    return condition ? to : from;
-}
 /**
  * Deterministic admission policy layered on top of the model's judgement.
  * The reviewer can only ever be downgraded by this layer, never upgraded.
  * Unknown scores cannot yield adopt; hard constraint violations and blocking
  * issues cannot yield adopt or experiment.
  */
-export function enforceReviewPolicy(draft, context, candidate) {
+export function enforceReviewPolicy(draft, context, _candidate) {
     const adjustments = [];
     const scores = draft.scores;
     const weighted = computeWeightedScore(scores);

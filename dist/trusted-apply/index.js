@@ -97,12 +97,6 @@ function sealApplyResult(base) {
 function recoveryFile(trustedRoot, approvalId) {
     return path.join(trustedRoot, 'recovery', `${approvalId}.json`);
 }
-function writeRecovery(trustedRoot, result) {
-    const file = recoveryFile(trustedRoot, result.approvalId);
-    ensureDir(path.dirname(file));
-    atomicWriteFile(file, `${JSON.stringify(result, null, 2)}\n`);
-    return file;
-}
 /**
  * Request human approval through an injected authority and, only if trusted
  * human approval is granted, apply the verified delta to its target plan.
