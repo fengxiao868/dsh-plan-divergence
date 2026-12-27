@@ -20,7 +20,7 @@ PlanDivergence 是一个面向 DeepSeek Harness 的插件：它在侧边栏加�
   - AI 审核只是文本推演，**不是人类试玩或真实用户验证**；目前审核提示词与判词以中文输出。
 - **结果与落盘**：结果页展示提案、评分表、逐条判词与产物路径；产物写入所选工作区的 `.plan-divergence/runs/creative/<runId>/` 或 `.plan-divergence/runs/game/<gameId>/`，包括 `summary.md`、`finalists.json`、`manifest.json`、`ai-review.md`、`ai-review.json`、`game-proposals.md` 等。
 - **小窗与可访问性**：面板在固定高度的宿主中独立纵向滚动，审核表独立横向滚动；提供进度状态、取消生成/取消审核、键盘焦点样式与语义化表单。离开或切换侧栏入口会取消当前运行。
-- **Mock 明示**：默认使用离线 Mock，输出明确标注为示例数据，只用于验证流程与界面，不代表真实模型创意或评审质量。
+- **默认走 DSH 当前模型 + 实时进度**：插件默认通过 DSH 宿主 LLM 服务（`ctx.llm`）使用你当前在 DSH 中选择的模型与账号，不需要另配 API key；生成与审核时，面板实时显示每次模型请求的阶段、状态、耗时与 token 用量。若把插件配置改为 `provider: mock`，则使用离线 Mock 并明确标注为示例数据。
 
 ### 规划发散引擎与 `plan_divergence` 工具
 
@@ -39,13 +39,15 @@ PlanDivergence 是一个面向 DeepSeek Harness 的插件：它在侧边栏加�
 默认配置（`cordis.patch.yml`）：
 
 ```yaml
-provider: mock
+provider: dsh
 allowRealProviders: false
+maxOutputTokensPerRequest: 16384
 runsDir: .plan-divergence/runs
 ```
 
-- 默认离线 Mock，不访问网络、不调用真实模型。
-- 配置真实提供方（OpenAI 兼容或 Anthropic 兼容端点）需要提供对应凭据环境变量并显式启用 `allowRealProviders`；可能产生费用，请自行确认预算与数据合规。环境变量模板见 [.env.example](.env.example)。
+- 默认经 DSH 宿主桥接使用当前模型；宿主缺少 LLM 服务或未选择模型时会明确报错，不会静默回落为 Mock。
+- 独立外部提供方（OpenAI 兼容或 Anthropic 兼容端点）需要提供对应凭据环境变量并显式启用 `allowRealProviders`；可能产生费用，请自行确认预算与数据合规。环境变量模板见 [.env.example](.env.example)。
+- 需要离线演示时，可将插件配置改为 `provider: mock`。
 
 ## 从源码构建与验证
 
@@ -54,13 +56,13 @@ npm ci
 npm run verify
 ```
 
-`npm run verify` 会依次执行类型检查、覆盖率测试、构建与分发校验（包括插件 bundle 静态检查、提示词哈希与 schema 导出校验）。当前发布版本在 13 个测试文件中通过 149 项测试；测试不访问外部网络，也不调用真实模型。
+`npm run verify` 会依次执行类型检查、覆盖率测试、构建与分发校验（包括插件 bundle 静态检查、提示词哈希与 schema 导出校验）。当前发布版本在 14 个测试文件中通过 154 项测试；自动化测试使用 Mock 与 fake DSH host，不访问外部网络，也不调用真实模型。
 
 CLI、SDK 与工具示例见 [examples/](examples/) 与 [adapters/example-host/](adapters/example-host/)。
 
 ## 安全边界与已知限制
 
-- **默认离线 Mock**；真实模型调用必须显式授权并提供凭据，插件不会自动发起真实请求。
+- **模型调用边界**：插件默认只经 `ctx.llm` 使用 DSH 已配置并授权的模型路由，不另存凭据；独立外部提供方调用必须显式授权并提供凭据。离线 Mock 仍可用于演示。
 - **只写运行目录**：创意提案与建议增量写入本地工作区运行目录，不修改正式计划；`trusted-apply` 与插件 bundle 隔离。
 - **提示注入**：提示词把用户输入与模型输出视为不可信数据，并做严格 JSON/schema 校验，但不对任意提示注入作免疫保证。
 - **密钥**：不会写入日志或产物；请勿把真实凭据放入简报、计划或审核标准。模式匹配扫描不能替代完整的 DLP 系统。

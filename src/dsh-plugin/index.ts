@@ -22,15 +22,22 @@ import {
   getRunStatus,
 } from '../orchestration/pipeline.js'
 import type { ProviderSelector } from '../gateway/factory.js'
+import type { LLMClient } from '../gateway/types.js'
 import { runCreative, runCreativeReviewForExistingRun, type CreativeRunResult } from '../creative/service.js'
 import { validateReviewCriteriaText, type GameDesignReviewResult } from '../creative/game-review.js'
 import { runGameDesign, runGameDesignReviewForExistingRun, type GameDesignRunResult } from '../creative/game.js'
+import {
+  createDshClient,
+  resolveDshHostOrThrow,
+  resolveDshSelection,
+  type DshBridgeTracer,
+} from './dsh-bridge.js'
 
 export const name = 'plan-divergence'
 export const inject = ['tools', 'workingDirectory'] as const
 
 export interface PlanDivergencePluginConfig {
-  provider?: 'mock' | 'configured' | 'openai-compatible' | 'anthropic'
+  provider?: 'mock' | 'dsh' | 'configured' | 'openai-compatible' | 'anthropic'
   /** Must be explicitly enabled by the human in cordis.patch.yml before any real remote call can be made. */
   allowRealProviders?: boolean
   /** Relative to the session working directory; must stay inside it. */
@@ -51,6 +58,9 @@ interface MinimalToolContext {
   effect(execute: () => (() => void) | void): () => void
   workingDirectory: { ensure(agent: unknown, signal?: AbortSignal): Promise<string> }
   inject?(deps: string[], callback: (host: MinimalInjectedHost) => void): unknown
+  get?(name: string): unknown
+  llm?: unknown
+  agentDefaultModel?: unknown
   logger?: { warn?: (message: string) => void }
 }
 
@@ -72,7 +82,7 @@ interface MinimalToolRunContext {
   signal: AbortSignal
 }
 
-const PROVIDERS = ['mock', 'configured', 'openai-compatible', 'anthropic'] as const
+const PROVIDERS = ['mock', 'dsh', 'configured', 'openai-compatible', 'anthropic'] as const
 
 function resolveConfig(raw: PlanDivergencePluginConfig | undefined): Required<Pick<PlanDivergencePluginConfig, 'provider' | 'allowRealProviders' | 'runsDir'>> & PlanDivergencePluginConfig & { budgetPolicy: BudgetPolicy } {
   const config = raw ?? {}
@@ -129,7 +139,7 @@ const ToolArgsSchema = z.object({
   reviewCriteria: z.string().optional(),
   runId: z.string().optional(),
   select: z.array(z.string()).optional(),
-  provider: z.enum(['mock', 'configured', 'openai-compatible', 'anthropic']).optional(),
+  provider: z.enum(['mock', 'dsh', 'configured', 'openai-compatible', 'anthropic']).optional(),
   model: z.string().optional(),
   baseUrl: z.never().optional(),
   withFeedback: z.boolean().optional(),
@@ -157,7 +167,7 @@ const PARAMETERS_SCHEMA = {
     reviewCriteria: { type: 'string', description: 'action=creative 可选：用户自定义 AI 审核标准，每行一条（最多 8 条，每条 0–10 分；可写成「维度名：说明」）。留空使用默认量表：游戏模式为玩法五维，其他模式为通用设计五维。' },
     runId: { type: 'string', description: '运行 ID（context 之外的 action 必填）。' },
     select: { type: 'array', items: { type: 'string' }, description: 'action=delta：由人明确选定进入增量的候选 ID（1–3 个），例如 ["C01","C04"]。' },
-    provider: { type: 'string', enum: ['mock', 'configured', 'openai-compatible', 'anthropic'], description: 'action=explore/review：临时覆盖提供方；真实提供方还需人工在插件配置 allowRealProviders=true 且提供凭据环境变量。默认使用插件配置。' },
+    provider: { type: 'string', enum: ['mock', 'dsh', 'configured', 'openai-compatible', 'anthropic'], description: 'action=explore/review/creative：临时覆盖提供方。dsh 表示桥接 DSH 宿主当前模型（使用 DSH 已配置的提供方/凭据，由 ctx.llm 路由；无需插件另配密钥）；外部提供方仍需人工在插件配置 allowRealProviders=true 且提供凭据环境变量。默认使用插件配置。' },
     model: { type: 'string', description: '真实提供方模型 ID；默认取配置或环境变量。' },
     withFeedback: { type: 'boolean', description: 'action=review：带着已记录的人工反馈重新评审，生成新版本。' },
     fullReview: { type: 'boolean', description: 'action=review：与 withFeedback 同用时强制全量重审所有候选；默认仅重审有具体反馈的候选（受影响子集），其余评审沿用上一完整版本。' },
@@ -196,6 +206,145 @@ function errorResult(error: unknown): ToolResultValue {
   }
   const message = error instanceof Error ? error.message : String(error)
   return { ok: false, status: 'error', summary: `PlanDivergence 内部错误：${clip(message)}`, data: { error: { code: 'INTERNAL_ERROR', message } } }
+}
+
+type PluginProvider = NonNullable<PlanDivergencePluginConfig['provider']>
+type ResolvedPluginConfig = ReturnType<typeof resolveConfig>
+
+interface ExecutionStartMeta {
+  via: 'dsh' | 'mock' | 'external'
+  provider: string
+  model: string
+  upstreamProvider?: string
+  upstreamModel?: string
+}
+
+interface ExecutionPlan {
+  client?: LLMClient
+  model?: string
+  provider: PluginProvider
+  allowReal: boolean
+  start: ExecutionStartMeta
+}
+
+/**
+ * Resolve once per operation whether the request uses the DSH host bridge or
+ * PlanDivergence's standalone providers. DSH routes are pinned to the selected
+ * provider/model for the entire run so all stages see a coherent model.
+ */
+function resolveExecution(input: {
+  config: ResolvedPluginConfig
+  hostCtx?: unknown
+  agent?: unknown
+  provider: PluginProvider
+  modelOverride?: string
+  tracer?: DshBridgeTracer
+}): ExecutionPlan {
+  const { config, provider } = input
+  if (provider === 'dsh') {
+    const host = resolveDshHostOrThrow(input.hostCtx)
+    const selection = resolveDshSelection(host, input.agent, input.modelOverride ?? config.model)
+    const client = createDshClient(host, selection, {
+      ...(input.tracer ? { tracer: input.tracer } : {}),
+      ...(input.agent !== undefined ? { agent: input.agent } : {}),
+      purpose: 'plan-divergence',
+      maxRequestOutputTokens: config.budgetPolicy.maxOutputTokensPerRequest,
+    })
+    return {
+      client,
+      model: selection.model,
+      provider,
+      allowReal: true,
+      start: { via: 'dsh', provider: 'dsh', model: selection.model, upstreamProvider: selection.provider, upstreamModel: selection.model },
+    }
+  }
+  if (provider === 'mock') {
+    const model = input.modelOverride ?? config.model ?? 'mock-deterministic-v1'
+    return { provider, model, allowReal: false, start: { via: 'mock', provider: 'mock', model } }
+  }
+  const model = input.modelOverride ?? config.model ?? 'configured-model'
+  return {
+    provider,
+    model,
+    allowReal: config.allowRealProviders === true,
+    start: { via: 'external', provider, model },
+  }
+}
+
+function modelOptionsFor(execution: ExecutionPlan, config: ResolvedPluginConfig): {
+  provider?: 'mock' | 'configured' | 'openai-compatible' | 'anthropic'
+  allowReal?: boolean
+  model?: string
+  client?: LLMClient
+  baseUrl?: string
+} {
+  if (execution.client) {
+    return { client: execution.client, ...(execution.model ? { model: execution.model } : {}) }
+  }
+  return {
+    provider: execution.provider as 'mock' | 'configured' | 'openai-compatible' | 'anthropic',
+    allowReal: execution.allowReal,
+    ...(execution.model ? { model: execution.model } : {}),
+    ...(config.baseUrl ? { baseUrl: config.baseUrl } : {}),
+  }
+}
+
+/** Encode an async operation as newline-delimited JSON events so the panel can show live model activity. */
+function ndjsonResponse(
+  run: (emit: (event: unknown) => void, signal: AbortSignal) => Promise<void>,
+  requestSignal?: AbortSignal,
+): Response {
+  const encoder = new TextEncoder()
+  const abort = new AbortController()
+  const onAbort = (): void => { abort.abort(requestSignal?.reason ?? new Error('request aborted')) }
+  if (requestSignal) {
+    if (requestSignal.aborted) abort.abort(requestSignal.reason)
+    else requestSignal.addEventListener('abort', onAbort, { once: true })
+  }
+  let streamController: ReadableStreamDefaultController<Uint8Array> | undefined
+  let closed = false
+  const cleanup = (): void => { requestSignal?.removeEventListener('abort', onAbort) }
+  const emit = (event: unknown): void => {
+    if (closed || !streamController) return
+    try {
+      streamController.enqueue(encoder.encode(`${JSON.stringify(event)}\n`))
+    } catch {
+      /* the client went away */
+    }
+  }
+  const close = (): void => {
+    if (closed) return
+    closed = true
+    cleanup()
+    try { streamController?.close() } catch { /* already closed */ }
+  }
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      streamController = controller
+      void (async () => {
+        try {
+          await run(emit, abort.signal)
+        } catch (error) {
+          emit({ type: 'error', ...errorResult(error) })
+        } finally {
+          close()
+        }
+      })()
+    },
+    cancel() {
+      closed = true
+      cleanup()
+      abort.abort()
+    },
+  })
+  return new Response(body, {
+    status: 200,
+    headers: {
+      'content-type': 'application/x-ndjson; charset=utf-8',
+      'cache-control': 'no-cache, no-transform',
+      'x-accel-buffering': 'no',
+    },
+  })
 }
 
 function gameDesignSummary(result: GameDesignRunResult, wsCwd: string): string {
@@ -331,7 +480,7 @@ function assertReviewCriteriaLines(value: unknown): void {
 }
 
 /** Exact POST route for the sidebar panel; only owner Peers reach connection.fetch routes. */
-export function createGameDesignFetchHandler(rawConfig?: PlanDivergencePluginConfig, source: WorkspaceSource = process.cwd()): (request: Request) => Promise<Response> {
+export function createGameDesignFetchHandler(rawConfig?: PlanDivergencePluginConfig, source: WorkspaceSource = process.cwd(), hostCtx?: unknown): (request: Request) => Promise<Response> {
   const config = resolveConfig(rawConfig)
   return async (request: Request): Promise<Response> => {
     try {
@@ -351,6 +500,7 @@ export function createGameDesignFetchHandler(rawConfig?: PlanDivergencePluginCon
       if (typeof input.brief !== 'string' || input.brief.trim() === '') {
         throw new ValidationError('brief 不能为空', undefined, 'GAME_HTTP_BRIEF_REQUIRED')
       }
+      const brief = input.brief
       if (input.aiReview !== undefined && typeof input.aiReview !== 'boolean') {
         throw new ValidationError('aiReview 必须是布尔值', undefined, 'GAME_HTTP_AI_REVIEW_INVALID')
       }
@@ -363,30 +513,36 @@ export function createGameDesignFetchHandler(rawConfig?: PlanDivergencePluginCon
       if (input.name !== undefined && typeof input.name !== 'string') {
         throw new ValidationError('name 必须是字符串', undefined, 'GAME_HTTP_NAME_INVALID')
       }
+      if (input.stream !== undefined && typeof input.stream !== 'boolean') {
+        throw new ValidationError('stream 必须是布尔值', undefined, 'GAME_HTTP_STREAM_INVALID')
+      }
       const wsCwd = resolveWorkspaceDir(input.workspacePath, source)
       const runsRoot = resolveInsideRoot(wsCwd, config.runsDir, { label: 'runsDir' })
-      const provider = config.provider
-      const allowReal = provider !== 'mock' && config.allowRealProviders === true
-      const result = await runGameDesign({
-        briefMarkdown: input.brief,
-        ...(typeof input.name === 'string' && input.name.trim() !== '' ? { name: input.name } : {}),
-        ...(input.aiReview === true ? { aiReview: true } : {}),
-        ...(typeof input.reviewCriteria === 'string' && input.reviewCriteria.trim() !== '' ? { reviewCriteria: input.reviewCriteria } : {}),
-        runsRoot,
-        provider,
-        allowReal,
-        ...(config.model ? { model: config.model } : {}),
-        ...(config.baseUrl ? { baseUrl: config.baseUrl } : {}),
-        budgetPolicy: config.budgetPolicy,
-        ...(request.signal ? { signal: request.signal } : {}),
-      })
-      return jsonResponse(200, {
-        ok: true,
-        status: 'complete',
-        runId: result.runId,
-        summary: gameDesignSummary(result, wsCwd),
-        data: gameDesignData(result, wsCwd),
-      })
+      const streaming = input.stream === true
+      const executeWith = async (execution: ExecutionPlan, signal?: AbortSignal) => {
+        const result = await runGameDesign({
+          briefMarkdown: brief,
+          ...(typeof input.name === 'string' && input.name.trim() !== '' ? { name: input.name } : {}),
+          ...(input.aiReview === true ? { aiReview: true } : {}),
+          ...(typeof input.reviewCriteria === 'string' && input.reviewCriteria.trim() !== '' ? { reviewCriteria: input.reviewCriteria } : {}),
+          runsRoot,
+          ...modelOptionsFor(execution, config),
+          budgetPolicy: config.budgetPolicy,
+          ...(signal ? { signal } : {}),
+        })
+        return { ok: true, status: 'complete', runId: result.runId, summary: gameDesignSummary(result, wsCwd), data: gameDesignData(result, wsCwd) }
+      }
+      if (streaming) {
+        return ndjsonResponse(async (emit, signal) => {
+          const execution = resolveExecution({ config, ...(hostCtx !== undefined ? { hostCtx } : {}), provider: config.provider, tracer: (event) => emit(event) })
+          emit({ type: 'start', ...execution.start })
+          const payload = await executeWith(execution, signal)
+          emit({ type: 'result', payload })
+        }, request.signal)
+      }
+      const execution = resolveExecution({ config, ...(hostCtx !== undefined ? { hostCtx } : {}), provider: config.provider })
+      const payload = await executeWith(execution, request.signal)
+      return jsonResponse(200, payload)
     } catch (error) {
       const result = errorResult(error)
       const status = error instanceof PlanDivergenceError && !error.code.startsWith('INTERNAL') ? 400 : 500
@@ -396,7 +552,7 @@ export function createGameDesignFetchHandler(rawConfig?: PlanDivergencePluginCon
 }
 
 /** Exact POST route: run optional AI审核 against an existing game-design run without regenerating proposals. */
-export function createGameDesignReviewFetchHandler(rawConfig?: PlanDivergencePluginConfig, source: WorkspaceSource = process.cwd()): (request: Request) => Promise<Response> {
+export function createGameDesignReviewFetchHandler(rawConfig?: PlanDivergencePluginConfig, source: WorkspaceSource = process.cwd(), hostCtx?: unknown): (request: Request) => Promise<Response> {
   const config = resolveConfig(rawConfig)
   return async (request: Request): Promise<Response> => {
     try {
@@ -420,42 +576,54 @@ export function createGameDesignReviewFetchHandler(rawConfig?: PlanDivergencePlu
         throw new ValidationError('reviewCriteria 必须是字符串（每行一条审核标准）', undefined, 'GAME_HTTP_REVIEW_CRITERIA_INVALID')
       }
       assertReviewCriteriaLines(input.reviewCriteria)
+      if (input.stream !== undefined && typeof input.stream !== 'boolean') {
+        throw new ValidationError('stream 必须是布尔值', undefined, 'GAME_HTTP_STREAM_INVALID')
+      }
       const wsCwd = resolveWorkspaceDir(input.workspacePath, source)
       const runsRoot = resolveInsideRoot(wsCwd, config.runsDir, { label: 'runsDir' })
       const runDir = resolveInsideRoot(runsRoot, path.join('game', input.runId), { label: 'runId' })
       if (!fs.existsSync(runDir)) throw new ValidationError('找不到对应的双轨游戏设计运行', { runId: input.runId }, 'GAME_HTTP_RUN_NOT_FOUND')
-      const provider = config.provider
-      const allowReal = provider !== 'mock' && config.allowRealProviders === true
-      const result = await runGameDesignReviewForExistingRun({
-        runDir,
-        provider,
-        allowReal,
-        ...(config.model ? { model: config.model } : {}),
-        ...(config.baseUrl ? { baseUrl: config.baseUrl } : {}),
-        budgetPolicy: config.budgetPolicy,
-        ...(typeof input.reviewCriteria === 'string' && input.reviewCriteria.trim() !== '' ? { reviewCriteria: input.reviewCriteria } : {}),
-        ...(request.signal ? { signal: request.signal } : {}),
-      })
-      const review = result.review
-      return jsonResponse(200, {
-        ok: true,
-        status: 'complete',
-        runId: result.runId,
-        summary: `AI 审核完成（2 位独立 AI 盲评，合议首选 ${review.topPick}《${review.topPickTitle}》，${review.budget.requests} 次调用；未重新生成玩法提案）。${result.realCalls ? '' : '（离线 Mock，仅验证流程，不代表真实评审水平）'}报告写入 ${relDir(wsCwd, path.join(runDir, 'ai-review.md'))}。`,
-        data: {
-          gameDesignId: result.runId,
+      const streaming = input.stream === true
+      const executeWith = async (execution: ExecutionPlan, signal?: AbortSignal) => {
+        const result = await runGameDesignReviewForExistingRun({
+          runDir,
+          ...modelOptionsFor(execution, config),
+          budgetPolicy: config.budgetPolicy,
+          ...(typeof input.reviewCriteria === 'string' && input.reviewCriteria.trim() !== '' ? { reviewCriteria: input.reviewCriteria } : {}),
+          ...(signal ? { signal } : {}),
+        })
+        const review = result.review
+        return {
+          ok: true,
+          status: 'complete',
           runId: result.runId,
-          runDir: relDir(wsCwd, runDir),
-          workspacePath: wsCwd,
-          name: result.name,
-          provider: review.provider,
-          model: review.model,
-          realCalls: result.realCalls,
-          counts: { totalRequests: result.totalRequests, reviewers: review.reviewerCount, reviewRequests: review.budget.requests },
-          aiReview: aiReviewData(review, wsCwd, runDir),
-          artifacts: result.artifacts,
-        },
-      })
+          summary: `AI 审核完成（2 位独立 AI 盲评，合议首选 ${review.topPick}《${review.topPickTitle}》，${review.budget.requests} 次调用；未重新生成玩法提案）。${result.realCalls ? '' : '（离线 Mock，仅验证流程，不代表真实评审水平）'}报告写入 ${relDir(wsCwd, path.join(runDir, 'ai-review.md'))}。`,
+          data: {
+            gameDesignId: result.runId,
+            runId: result.runId,
+            runDir: relDir(wsCwd, runDir),
+            workspacePath: wsCwd,
+            name: result.name,
+            provider: review.provider,
+            model: review.model,
+            realCalls: result.realCalls,
+            counts: { totalRequests: result.totalRequests, reviewers: review.reviewerCount, reviewRequests: review.budget.requests },
+            aiReview: aiReviewData(review, wsCwd, runDir),
+            artifacts: result.artifacts,
+          },
+        }
+      }
+      if (streaming) {
+        return ndjsonResponse(async (emit, signal) => {
+          const execution = resolveExecution({ config, ...(hostCtx !== undefined ? { hostCtx } : {}), provider: config.provider, tracer: (event) => emit(event) })
+          emit({ type: 'start', ...execution.start })
+          const payload = await executeWith(execution, signal)
+          emit({ type: 'result', payload })
+        }, request.signal)
+      }
+      const execution = resolveExecution({ config, ...(hostCtx !== undefined ? { hostCtx } : {}), provider: config.provider })
+      const payload = await executeWith(execution, request.signal)
+      return jsonResponse(200, payload)
     } catch (error) {
       const result = errorResult(error)
       const status = error instanceof PlanDivergenceError && !error.code.startsWith('INTERNAL') ? 400 : 500
@@ -465,7 +633,7 @@ export function createGameDesignReviewFetchHandler(rawConfig?: PlanDivergencePlu
 }
 
 /** Exact POST route for non-game sidebar modes: Creative Mode (4 calls) or Direct Mode (1 call), optional AI review (+2). */
-export function createCreativeFetchHandler(rawConfig?: PlanDivergencePluginConfig, source: WorkspaceSource = process.cwd()): (request: Request) => Promise<Response> {
+export function createCreativeFetchHandler(rawConfig?: PlanDivergencePluginConfig, source: WorkspaceSource = process.cwd(), hostCtx?: unknown): (request: Request) => Promise<Response> {
   const config = resolveConfig(rawConfig)
   return async (request: Request): Promise<Response> => {
     try {
@@ -485,6 +653,7 @@ export function createCreativeFetchHandler(rawConfig?: PlanDivergencePluginConfi
       if (typeof input.brief !== 'string' || input.brief.trim() === '') {
         throw new ValidationError('brief 不能为空', undefined, 'CREATIVE_HTTP_BRIEF_REQUIRED')
       }
+      const brief = input.brief
       if (input.mode !== undefined && input.mode !== 'creative' && input.mode !== 'direct') {
         throw new ValidationError('mode 仅支持 creative 或 direct', { mode: input.mode }, 'CREATIVE_HTTP_MODE_INVALID')
       }
@@ -500,31 +669,37 @@ export function createCreativeFetchHandler(rawConfig?: PlanDivergencePluginConfi
       if (input.name !== undefined && typeof input.name !== 'string') {
         throw new ValidationError('name 必须是字符串', undefined, 'CREATIVE_HTTP_NAME_INVALID')
       }
+      if (input.stream !== undefined && typeof input.stream !== 'boolean') {
+        throw new ValidationError('stream 必须是布尔值', undefined, 'CREATIVE_HTTP_STREAM_INVALID')
+      }
       const wsCwd = resolveWorkspaceDir(input.workspacePath, source)
       const runsRoot = resolveInsideRoot(wsCwd, config.runsDir, { label: 'runsDir' })
-      const provider = config.provider
-      const allowReal = provider !== 'mock' && config.allowRealProviders === true
-      const result = await runCreative({
-        briefMarkdown: input.brief,
-        mode: input.mode === 'direct' ? 'direct' : 'creative',
-        ...(typeof input.name === 'string' && input.name.trim() !== '' ? { name: input.name } : {}),
-        runsRoot,
-        provider,
-        allowReal,
-        ...(config.model ? { model: config.model } : {}),
-        ...(config.baseUrl ? { baseUrl: config.baseUrl } : {}),
-        budgetPolicy: config.budgetPolicy,
-        ...(input.aiReview === true ? { aiReview: true } : {}),
-        ...(typeof input.reviewCriteria === 'string' && input.reviewCriteria.trim() !== '' ? { reviewCriteria: input.reviewCriteria } : {}),
-        ...(request.signal ? { signal: request.signal } : {}),
-      })
-      return jsonResponse(200, {
-        ok: true,
-        status: 'complete',
-        runId: result.runId,
-        summary: creativeSummary(result, wsCwd),
-        data: creativeData(result, wsCwd),
-      })
+      const streaming = input.stream === true
+      const executeWith = async (execution: ExecutionPlan, signal?: AbortSignal) => {
+        const result = await runCreative({
+          briefMarkdown: brief,
+          mode: input.mode === 'direct' ? 'direct' : 'creative',
+          ...(typeof input.name === 'string' && input.name.trim() !== '' ? { name: input.name } : {}),
+          runsRoot,
+          ...modelOptionsFor(execution, config),
+          budgetPolicy: config.budgetPolicy,
+          ...(input.aiReview === true ? { aiReview: true } : {}),
+          ...(typeof input.reviewCriteria === 'string' && input.reviewCriteria.trim() !== '' ? { reviewCriteria: input.reviewCriteria } : {}),
+          ...(signal ? { signal } : {}),
+        })
+        return { ok: true, status: 'complete', runId: result.runId, summary: creativeSummary(result, wsCwd), data: creativeData(result, wsCwd) }
+      }
+      if (streaming) {
+        return ndjsonResponse(async (emit, signal) => {
+          const execution = resolveExecution({ config, ...(hostCtx !== undefined ? { hostCtx } : {}), provider: config.provider, tracer: (event) => emit(event) })
+          emit({ type: 'start', ...execution.start })
+          const payload = await executeWith(execution, signal)
+          emit({ type: 'result', payload })
+        }, request.signal)
+      }
+      const execution = resolveExecution({ config, ...(hostCtx !== undefined ? { hostCtx } : {}), provider: config.provider })
+      const payload = await executeWith(execution, request.signal)
+      return jsonResponse(200, payload)
     } catch (error) {
       const result = errorResult(error)
       const status = error instanceof PlanDivergenceError && !error.code.startsWith('INTERNAL') ? 400 : 500
@@ -534,7 +709,7 @@ export function createCreativeFetchHandler(rawConfig?: PlanDivergencePluginConfi
 }
 
 /** Exact POST route: run optional AI审核 against an existing standalone Creative/Direct run without regenerating proposals. */
-export function createCreativeReviewFetchHandler(rawConfig?: PlanDivergencePluginConfig, source: WorkspaceSource = process.cwd()): (request: Request) => Promise<Response> {
+export function createCreativeReviewFetchHandler(rawConfig?: PlanDivergencePluginConfig, source: WorkspaceSource = process.cwd(), hostCtx?: unknown): (request: Request) => Promise<Response> {
   const config = resolveConfig(rawConfig)
   return async (request: Request): Promise<Response> => {
     try {
@@ -558,42 +733,54 @@ export function createCreativeReviewFetchHandler(rawConfig?: PlanDivergencePlugi
         throw new ValidationError('reviewCriteria 必须是字符串（每行一条审核标准）', undefined, 'CREATIVE_HTTP_REVIEW_CRITERIA_INVALID')
       }
       assertReviewCriteriaLines(input.reviewCriteria)
+      if (input.stream !== undefined && typeof input.stream !== 'boolean') {
+        throw new ValidationError('stream 必须是布尔值', undefined, 'CREATIVE_HTTP_STREAM_INVALID')
+      }
       const wsCwd = resolveWorkspaceDir(input.workspacePath, source)
       const runsRoot = resolveInsideRoot(wsCwd, config.runsDir, { label: 'runsDir' })
       const runDir = resolveInsideRoot(runsRoot, path.join('creative', input.runId), { label: 'runId' })
       if (!fs.existsSync(runDir)) throw new ValidationError('找不到对应的 Creative/Direct 运行', { runId: input.runId }, 'CREATIVE_HTTP_RUN_NOT_FOUND')
-      const provider = config.provider
-      const allowReal = provider !== 'mock' && config.allowRealProviders === true
-      const result = await runCreativeReviewForExistingRun({
-        runDir,
-        provider,
-        allowReal,
-        ...(config.model ? { model: config.model } : {}),
-        ...(config.baseUrl ? { baseUrl: config.baseUrl } : {}),
-        budgetPolicy: config.budgetPolicy,
-        ...(typeof input.reviewCriteria === 'string' && input.reviewCriteria.trim() !== '' ? { reviewCriteria: input.reviewCriteria } : {}),
-        ...(request.signal ? { signal: request.signal } : {}),
-      })
-      const review = result.review
-      return jsonResponse(200, {
-        ok: true,
-        status: 'complete',
-        runId: result.runId,
-        summary: `AI 审核完成（2 位独立 AI 盲评，合议首选 ${review.topPick}《${review.topPickTitle}》，${review.budget.requests} 次调用；未重新生成提案）。${result.realCalls ? '' : '（离线 Mock，仅验证流程，不代表真实评审水平）'}报告写入 ${relDir(wsCwd, path.join(runDir, 'ai-review.md'))}。`,
-        data: {
-          engine: 'creative',
+      const streaming = input.stream === true
+      const executeWith = async (execution: ExecutionPlan, signal?: AbortSignal) => {
+        const result = await runCreativeReviewForExistingRun({
+          runDir,
+          ...modelOptionsFor(execution, config),
+          budgetPolicy: config.budgetPolicy,
+          ...(typeof input.reviewCriteria === 'string' && input.reviewCriteria.trim() !== '' ? { reviewCriteria: input.reviewCriteria } : {}),
+          ...(signal ? { signal } : {}),
+        })
+        const review = result.review
+        return {
+          ok: true,
+          status: 'complete',
           runId: result.runId,
-          runDir: relDir(wsCwd, runDir),
-          workspacePath: wsCwd,
-          name: result.name,
-          provider: review.provider,
-          model: review.model,
-          realCalls: result.realCalls,
-          counts: { totalRequests: result.totalRequests, reviewers: review.reviewerCount, reviewRequests: review.budget.requests },
-          aiReview: aiReviewData(review, wsCwd, runDir),
-          artifacts: result.artifacts,
-        },
-      })
+          summary: `AI 审核完成（2 位独立 AI 盲评，合议首选 ${review.topPick}《${review.topPickTitle}》，${review.budget.requests} 次调用；未重新生成提案）。${result.realCalls ? '' : '（离线 Mock，仅验证流程，不代表真实评审水平）'}报告写入 ${relDir(wsCwd, path.join(runDir, 'ai-review.md'))}。`,
+          data: {
+            engine: 'creative',
+            runId: result.runId,
+            runDir: relDir(wsCwd, runDir),
+            workspacePath: wsCwd,
+            name: result.name,
+            provider: review.provider,
+            model: review.model,
+            realCalls: result.realCalls,
+            counts: { totalRequests: result.totalRequests, reviewers: review.reviewerCount, reviewRequests: review.budget.requests },
+            aiReview: aiReviewData(review, wsCwd, runDir),
+            artifacts: result.artifacts,
+          },
+        }
+      }
+      if (streaming) {
+        return ndjsonResponse(async (emit, signal) => {
+          const execution = resolveExecution({ config, ...(hostCtx !== undefined ? { hostCtx } : {}), provider: config.provider, tracer: (event) => emit(event) })
+          emit({ type: 'start', ...execution.start })
+          const payload = await executeWith(execution, signal)
+          emit({ type: 'result', payload })
+        }, request.signal)
+      }
+      const execution = resolveExecution({ config, ...(hostCtx !== undefined ? { hostCtx } : {}), provider: config.provider })
+      const payload = await executeWith(execution, request.signal)
+      return jsonResponse(200, payload)
     } catch (error) {
       const result = errorResult(error)
       const status = error instanceof PlanDivergenceError && !error.code.startsWith('INTERNAL') ? 400 : 500
@@ -613,25 +800,25 @@ function installGameDesignRoute(ctx: MinimalToolContext, rawConfig?: PlanDiverge
         path: '/api/plan-divergence/game',
         methods: ['POST'],
         requestBody: 'buffered',
-        fetch: createGameDesignFetchHandler(rawConfig, workspaces),
+        fetch: createGameDesignFetchHandler(rawConfig, workspaces, ctx),
       })
       const disposeReview = registry.register({
         path: '/api/plan-divergence/game/review',
         methods: ['POST'],
         requestBody: 'buffered',
-        fetch: createGameDesignReviewFetchHandler(rawConfig, workspaces),
+        fetch: createGameDesignReviewFetchHandler(rawConfig, workspaces, ctx),
       })
       const disposeCreative = registry.register({
         path: '/api/plan-divergence/creative',
         methods: ['POST'],
         requestBody: 'buffered',
-        fetch: createCreativeFetchHandler(rawConfig, workspaces),
+        fetch: createCreativeFetchHandler(rawConfig, workspaces, ctx),
       })
       const disposeCreativeReview = registry.register({
         path: '/api/plan-divergence/creative/review',
         methods: ['POST'],
         requestBody: 'buffered',
-        fetch: createCreativeReviewFetchHandler(rawConfig, workspaces),
+        fetch: createCreativeReviewFetchHandler(rawConfig, workspaces, ctx),
       })
       const disposers = [disposeGeneration, disposeReview, disposeCreative, disposeCreativeReview]
       return () => {
@@ -661,9 +848,15 @@ export function createPlanDivergenceTool(ctx: MinimalToolContext, rawConfig?: Pl
     const runDir = resolveInsideRoot(runsRoot, runId, { label: 'runId', createRoot: false })
     return { cwd, runsRoot, runDir }
   }
-  const effectiveProvider = (args: ToolArgs): ProviderSelector => args.provider ?? config.provider
+  const effectiveProvider = (args: ToolArgs): PluginProvider => args.provider ?? config.provider
   const ensureRealAllowed = (args: ToolArgs): void => {
     const provider = effectiveProvider(args)
+    if (provider === 'dsh') {
+      if (config.provider !== 'dsh' && !config.allowRealProviders) {
+        throw new ValidationError('DSH 模型桥接未获宿主配置授权：仅当插件配置 provider=dsh，或 allowRealProviders=true 时才允许临时使用 provider=dsh。', { provider }, 'REAL_CALLS_NOT_AUTHORIZED')
+      }
+      return
+    }
     if (provider !== 'mock' && !config.allowRealProviders) {
       throw new ValidationError('真实模型提供方未获宿主配置授权：插件配置中 allowRealProviders=false；默认只能使用离线 Mock。请由人工在 DSH 插件配置中显式启用。', { provider }, 'REAL_CALLS_NOT_AUTHORIZED')
     }
@@ -704,9 +897,11 @@ export function createPlanDivergenceTool(ctx: MinimalToolContext, rawConfig?: Pl
           ensureRealAllowed(args)
           const { cwd: wsCwd, runsRoot, runDir } = await workspace(cwd, runId)
           const provider = effectiveProvider(args)
-          const allowReal = provider !== 'mock' && config.allowRealProviders === true
+          const execution = resolveExecution({ config, hostCtx: ctx, agent: exec.agent, provider, modelOverride: args.model ?? config.model })
           const result = await exploreRun(runDir as string, {
-            provider, allowReal, ...(args.model || config.model ? { model: args.model ?? config.model } : {}), ...(config.baseUrl ? { baseUrl: config.baseUrl } : {}),
+            provider: execution.client ? 'mock' : (provider as ProviderSelector),
+            allowReal: execution.allowReal,
+            ...modelOptionsFor(execution, config),
             ...(args.seed !== undefined ? { seed: Math.trunc(args.seed) } : {}), ...(args.force ? { force: true } : {}), runsRoot,
           })
           const ok = result.candidateSet.status === 'complete'
@@ -731,9 +926,11 @@ export function createPlanDivergenceTool(ctx: MinimalToolContext, rawConfig?: Pl
           ensureRealAllowed(args)
           const { cwd: wsCwd, runsRoot, runDir } = await workspace(cwd, runId)
           const provider = effectiveProvider(args)
-          const allowReal = provider !== 'mock' && config.allowRealProviders === true
+          const execution = resolveExecution({ config, hostCtx: ctx, agent: exec.agent, provider, modelOverride: args.model ?? config.model })
           const result = await reviewRun(runDir as string, {
-            provider, allowReal, ...(args.model || config.model ? { model: args.model ?? config.model } : {}), ...(config.baseUrl ? { baseUrl: config.baseUrl } : {}),
+            provider: execution.client ? 'mock' : (provider as ProviderSelector),
+            allowReal: execution.allowReal,
+            ...modelOptionsFor(execution, config),
             ...(args.seed !== undefined ? { seed: Math.trunc(args.seed) } : {}), ...(args.withFeedback ? { withFeedback: true } : {}), ...(args.fullReview ? { fullReview: true } : {}), ...(args.force ? { force: true } : {}), runsRoot,
           })
           const ok = result.reviewSet.status === 'complete' && result.selection !== null
@@ -758,17 +955,14 @@ export function createPlanDivergenceTool(ctx: MinimalToolContext, rawConfig?: Pl
           ensureRealAllowed(args)
           const { cwd: wsCwd, runsRoot } = await workspace(cwd)
           const provider = effectiveProvider(args)
-          const allowReal = provider !== 'mock' && config.allowRealProviders === true
+          const execution = resolveExecution({ config, hostCtx: ctx, agent: exec.agent, provider, modelOverride: args.model ?? config.model })
           if (args.mode === 'game') {
             const result = await runGameDesign({
               briefMarkdown: args.brief,
               ...(args.material && args.material.trim() !== '' ? { material: args.material } : {}),
               ...(args.name ? { name: args.name } : {}),
               runsRoot,
-              provider,
-              allowReal,
-              ...(args.model || config.model ? { model: args.model ?? config.model } : {}),
-              ...(config.baseUrl ? { baseUrl: config.baseUrl } : {}),
+              ...modelOptionsFor(execution, config),
               ...(args.seed !== undefined ? { seed: Math.trunc(args.seed) } : {}),
               ...(args.aiReview === true ? { aiReview: true } : {}),
               ...(args.reviewCriteria && args.reviewCriteria.trim() !== '' ? { reviewCriteria: args.reviewCriteria } : {}),
@@ -788,10 +982,7 @@ export function createPlanDivergenceTool(ctx: MinimalToolContext, rawConfig?: Pl
             ...(args.material && args.material.trim() !== '' ? { material: args.material } : {}),
             ...(args.name ? { name: args.name } : {}),
             runsRoot,
-            provider,
-            allowReal,
-            ...(args.model || config.model ? { model: args.model ?? config.model } : {}),
-            ...(config.baseUrl ? { baseUrl: config.baseUrl } : {}),
+            ...modelOptionsFor(execution, config),
             ...(args.seed !== undefined ? { seed: Math.trunc(args.seed) } : {}),
             ...(args.aiReview === true ? { aiReview: true } : {}),
             ...(args.reviewCriteria && args.reviewCriteria.trim() !== '' ? { reviewCriteria: args.reviewCriteria } : {}),
@@ -935,7 +1126,7 @@ export function createPlanDivergenceTool(ctx: MinimalToolContext, rawConfig?: Pl
 
   return {
     name: 'plan_divergence',
-    description: '规划发散引擎（PlanDivergence）：在制定或修改计划前，先冻结项目事实与约束，用三种独立视角发散候选，独立评审并给出 0–3 条差异化推荐，再只为人类选定的候选生成仅追加的建议计划与 Diff；另提供 Creative Mode（action=creative，默认四阶段：靶心逃逸采种→跨视角强制杂交→现实摩擦/冷漠行动者审稿→单点修补成品）、Direct Mode（action=creative + mode=direct：强单次直出，一次调用产出 2–4 条成品）与游戏玩法设计双轨模式（action=creative + mode=game：同一简报同时跑 Direct 与 Creative，把两套玩法提案并列写入 game-proposals.md 供人挑选；可选 aiReview=true 开启「AI审核」，由 2 位独立盲评 AI 额外 2 次调用打分与排序），只产出创意提案，不改计划。用 action 选择操作：context→explore→（由人确认上下文）→review→creative（可选创意分支）或 delta（由人选择候选）；feedback 记录人工验证结果，status/results 查看状态与产物。本工具默认离线 Mock；不确认上下文、不写正式计划、不签发批准；真实模型调用需宿主显式授权。',
+    description: '规划发散引擎（PlanDivergence）：在制定或修改计划前，先冻结项目事实与约束，用三种独立视角发散候选，独立评审并给出 0–3 条差异化推荐，再只为人类选定的候选生成仅追加的建议计划与 Diff；另提供 Creative Mode（action=creative，默认四阶段：靶心逃逸采种→跨视角强制杂交→现实摩擦/冷漠行动者审稿→单点修补成品）、Direct Mode（action=creative + mode=direct：强单次直出，一次调用产出 2–4 条成品）与游戏玩法设计双轨模式（action=creative + mode=game：同一简报同时跑 Direct 与 Creative，把两套玩法提案并列写入 game-proposals.md 供人挑选；可选 aiReview=true 开启「AI审核」，由 2 位独立盲评 AI 额外 2 次调用打分与排序），只产出创意提案，不改计划。用 action 选择操作：context→explore→（由人确认上下文）→review→creative（可选创意分支）或 delta（由人选择候选）；feedback 记录人工验证结果，status/results 查看状态与产物。provider=dsh 时模型请求经由 DSH 宿主 LLM 服务（ctx.llm）路由，跟随 DSH 当前模型/账号；插件 bundle 默认 provider=dsh，非 DSH 环境或显式指定 mock 时使用离线 Mock；外部提供方仍需宿主显式授权。不确认上下文、不写正式计划、不签发批准。',
     parameters: PARAMETERS_SCHEMA,
     output: { schema: OUTPUT_SCHEMA, render },
     isConcurrencySafe: (args: unknown): boolean => {

@@ -58,9 +58,9 @@
 
 ### 2.5 预算、授权与可用性
 
-- 默认 Mock 完全离线；真实提供方需要显式授权（CLI `--authorize-real`，DSH 配置 `allowRealProviders: true` 且配置凭据/模型）否则 `REAL_CALLS_NOT_AUTHORIZED`。
+- CLI/SDK 默认 Mock 完全离线；DSH 插件 bundle 默认 `provider: dsh`，只经宿主 `ctx.llm` 使用用户已在 DSH 配置并授权的模型路由，插件不读取/保存额外凭据、不发外部 HTTP；宿主缺少 `ctx.llm` 或模型选择时失败关闭（`DSH_LLM_UNAVAILABLE` / `DSH_MODEL_NOT_CONFIGURED`）。独立外部提供方仍需显式授权（CLI `--authorize-real`，DSH 配置 `allowRealProviders: true` 且配置凭据/模型）否则 `REAL_CALLS_NOT_AUTHORIZED`；若插件配置为 mock 而工具临时指定 provider=dsh，也仍要求 `allowRealProviders: true`。
 - 预算在发送前预留并强制：请求数、单请求输出上限、总 token、严格 USD 上限（无价格表 → `COST_UNPRICEABLE`，不发起调用）、并发信号量、单请求超时、可重试错误次数上限（重试与修复补发都计入请求数）。
-- 取消信号传播到 fetch；超时/取消返回明确状态；未知用量保守按预留记账并标记 `allUsageKnown=false`，不假装已知费用。
+- 取消信号传播到模型流/fetch；超时/取消返回明确状态；未知用量保守按预留记账并标记 `allUsageKnown=false`，不假装已知费用。DSH 桥接不向宿主传 temperature/seed/response_format，并通过 `prepareCall` 选择路由支持的最低推理档位，默认 bundle 单请求输出上限 16384，防止推理/JSON 输出被截断。
 - 评测实验模式：正式协议默认未批准 → `PROTOCOL_NOT_APPROVED`；Mock → `MOCK_NOT_EVIDENCE`（包括 `configured` 实际解析为 Mock 的情况）；真实提供方未授权 → `REAL_CALLS_NOT_AUTHORIZED`；协议固定重复次数/任务数与实际不符 → `EVAL_PROTOCOL_MISMATCH`；已知费用达到守卫值即停止启动新运行。
 - **边界**：本地守卫不是云端计费熔断；提供方返回的 token 用量正确性依赖其自身；并发只在单进程内生效。
 
@@ -78,7 +78,7 @@
 - DSH bundle 自包含并经过静态符号检查：不包含 `trusted-apply` 的批准/应用函数或内存批准存储；工具无确认上下文/应用计划动作。
 - `workingDirectory.ensure` 获取工作区；运行根限制在 `runsDir`（禁止绝对路径/`..`）；runId 白名单正则；路径约束拒绝逃逸。
 - 工具错误结构化为 code+message；`output.render` 限制输出长度；只读动作标并发安全，写动作不标。
-- 插件配置 `allowRealProviders` 默认 false；locale/icon 静态检查；bundle 无外链脚本。
+- 插件配置 `allowRealProviders` 默认 false（bundle 默认 `provider: dsh` 走宿主桥接；外部适配器与从 mock 临时切到 dsh 仍需显式授权）；DSH 辅助调用只通过宿主服务进行，侧栏进度流不包含 prompt/密钥，仅含路由、任务名、状态、时延与 token 用量；locale/icon 静态检查；bundle 无外链脚本。
 
 ## 3. 威胁与缓解（摘要）
 
@@ -86,8 +86,8 @@
 |---|---|---|
 | 模型幻觉编造事实/引用不存在证据 | 冻结上下文、逐字引用检查、未知证据过滤、unsupportedClaims、确定性降级/拒绝、验证任务与放弃信号 | 模型仍可能生成合理但错误的推断；需人工审阅与实验验证 |
 | 模型输出格式错误/截断 | 严格 JSON 与 schema 校验、引用校验、有限修复、incomplete 标记、不编造补齐 | partial/incomplete 需用户重试或调整预算；不是自动容错 |
-| 提示注入（计划/外部内容含指令） | 数据/指令声明、输出不执行、能力最小化请求、默认离线 | 真实模型可能被间接注入；未在真实端点验证 |
-| 未授权真实调用/费用失控 | 默认 Mock、显式授权、预算预留/硬上限、价格表要求、重试上限、评测守卫、Mock 不入实验 | 本地守卫非云端计费控制；提供方用量准确性依赖上游 |
+| 提示注入（计划/外部内容含指令） | 数据/指令声明、输出不执行、能力最小化请求、CLI 默认离线 | 真实模型可能被间接注入；未在真实端点验证；DSH 桥接沿用户模型路由发送简报 |
+| 未授权真实调用/费用失控 | CLI 默认 Mock、DSH 仅经宿主已授权 `ctx.llm`、外部提供方显式授权、预算预留/硬上限、价格表要求、重试上限、评测守卫、Mock 不入实验 | 本地守卫非云端计费控制；提供方用量准确性依赖上游；DSH 宿主按自身账号计费 |
 | 凭据泄露到请求/日志/产物 | 发送前扫描、错误不回显上游体、脱敏、环境变量读取、不写密钥 | 模式匹配非完整 DLP；用户输入仍是责任边界 |
 | 路径穿越/符号链接写入 | 根约束、链接检查、原子写、运行目录边界 | Windows 无创建链接权限的测试环境会跳过实际链接用例 |
 | 未经确认发散/修改计划 | 状态机、确认门槛、merge 只写建议文件、不写目标的实现与测试 | 若用户自行给进程写权限，运行目录外的操作不由本工具控制 |

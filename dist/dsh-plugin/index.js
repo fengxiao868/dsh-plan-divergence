@@ -9,7 +9,7 @@ var __export = (target, all) => {
 import fs8 from "node:fs";
 import path10 from "node:path";
 
-// ../../node_modules/zod/v4/classic/external.js
+// node_modules/zod/v4/classic/external.js
 var external_exports = {};
 __export(external_exports, {
   $brand: () => $brand,
@@ -272,7 +272,7 @@ __export(external_exports, {
   xor: () => xor
 });
 
-// ../../node_modules/zod/v4/core/index.js
+// node_modules/zod/v4/core/index.js
 var core_exports2 = {};
 __export(core_exports2, {
   $ZodAny: () => $ZodAny,
@@ -589,7 +589,7 @@ __export(core_exports2, {
   withParser: () => withParser
 });
 
-// ../../node_modules/zod/v4/core/util.js
+// node_modules/zod/v4/core/util.js
 var util_exports = {};
 __export(util_exports, {
   BIGINT_FORMAT_RANGES: () => BIGINT_FORMAT_RANGES,
@@ -1445,7 +1445,7 @@ function constantCatch(value) {
   return fn;
 }
 
-// ../../node_modules/zod/v4/core/core.js
+// node_modules/zod/v4/core/core.js
 var _a;
 var NEVER = /* @__PURE__ */ Object.freeze({
   status: "aborted"
@@ -1567,7 +1567,7 @@ function config(newConfig) {
   return globalConfig;
 }
 
-// ../../node_modules/zod/v4/core/errors.js
+// node_modules/zod/v4/core/errors.js
 function _getMessage() {
   const internals = this._zod;
   internals.message ?? (internals.message = JSON.stringify(internals.def, jsonStringifyReplacer, 2));
@@ -1759,7 +1759,7 @@ function prettifyError(error62) {
   return lines.join("\n");
 }
 
-// ../../node_modules/zod/v4/core/parse.js
+// node_modules/zod/v4/core/parse.js
 function finalizeParams(callee, params) {
   return { callee: params?.callee ?? callee, Err: params?.Err };
 }
@@ -1919,7 +1919,7 @@ var _safeDecodeAsync = (_Err) => async (schema, value, _ctx) => {
 };
 var safeDecodeAsync = /* @__PURE__ */ _safeDecodeAsync($ZodRealError);
 
-// ../../node_modules/zod/v4/core/regexes.js
+// node_modules/zod/v4/core/regexes.js
 var regexes_exports = {};
 __export(regexes_exports, {
   anyString: () => anyString,
@@ -2091,7 +2091,7 @@ var sha512_hex = /^[0-9a-fA-F]{128}$/;
 var sha512_base64 = /* @__PURE__ */ fixedBase64(86, "==");
 var sha512_base64url = /* @__PURE__ */ fixedBase64url(86);
 
-// ../../node_modules/zod/v4/core/checks.js
+// node_modules/zod/v4/core/checks.js
 var $ZodCheck = /* @__PURE__ */ $constructor("$ZodCheck", (inst, def) => {
   var _a3;
   inst._zod ?? (inst._zod = {});
@@ -2567,7 +2567,7 @@ var $ZodCheckOverwrite = /* @__PURE__ */ $constructor("$ZodCheckOverwrite", (ins
   };
 });
 
-// ../../node_modules/zod/v4/core/doc.js
+// node_modules/zod/v4/core/doc.js
 var Doc = class {
   constructor(args = [], closed = {}) {
     this.content = [];
@@ -2608,14 +2608,14 @@ ${content.join("\n")}
   }
 };
 
-// ../../node_modules/zod/v4/core/versions.js
+// node_modules/zod/v4/core/versions.js
 var version = {
   major: 4,
   minor: 6,
   patch: 7
 };
 
-// ../../node_modules/zod/v4/core/schemas.js
+// node_modules/zod/v4/core/schemas.js
 var $ZodType = /* @__PURE__ */ $constructor("$ZodType", (inst, def) => {
   var _a3;
   inst ?? (inst = {});
@@ -5057,7 +5057,7 @@ function handleRefineResult(result, payload, input2, inst) {
   }
 }
 
-// ../../node_modules/zod/v4/core/memoizer.js
+// node_modules/zod/v4/core/memoizer.js
 var $ZodCyclicError = class extends Error {
   constructor() {
     super(`Cannot parse a reference cycle that closes through a transform`);
@@ -5334,7 +5334,7 @@ function isBackEdge(ctx, value) {
   return backEdges !== void 0 && isRef(value) && backEdges.has(value);
 }
 
-// ../../node_modules/zod/v4/locales/index.js
+// node_modules/zod/v4/locales/index.js
 var locales_exports = {};
 __export(locales_exports, {
   ar: () => ar_default,
@@ -5402,7 +5402,7 @@ __export(locales_exports, {
   zhTW: () => zh_TW_default
 });
 
-// ../../node_modules/zod/v4/locales/ar.js
+// node_modules/zod/v4/locales/ar.js
 var error = () => {
   const Sizable = {
     string: { unit: "\u062D\u0631\u0641", verb: "\u0623\u0646 \u064A\u062D\u0648\u064A" },
@@ -5514,7 +5514,7 @@ function ar_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/az.js
+// node_modules/zod/v4/locales/az.js
 var error2 = () => {
   const Sizable = {
     string: { unit: "simvol", verb: "olmal\u0131d\u0131r" },
@@ -5625,7 +5625,7 @@ function az_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/be.js
+// node_modules/zod/v4/locales/be.js
 function getBelarusianPlural(count, one, few, many) {
   const absCount = Math.abs(count);
   const lastDigit = absCount % 10;
@@ -5794,7 +5794,7 @@ function be_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/bg.js
+// node_modules/zod/v4/locales/bg.js
 var error4 = () => {
   const Sizable = {
     string: { unit: "\u0441\u0438\u043C\u0432\u043E\u043B\u0430", verb: "\u0434\u0430 \u0441\u044A\u0434\u044A\u0440\u0436\u0430" },
@@ -5920,7 +5920,7 @@ function bg_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/bn.js
+// node_modules/zod/v4/locales/bn.js
 var error5 = () => {
   const Sizable = {
     string: { unit: "\u0985\u0995\u09CD\u09B7\u09B0", verb: "\u09A5\u09BE\u0995\u09A4\u09C7 \u09B9\u09AC\u09C7" },
@@ -6034,7 +6034,7 @@ function bn_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/ca.js
+// node_modules/zod/v4/locales/ca.js
 var error6 = () => {
   const Sizable = {
     string: { unit: "car\xE0cters", verb: "contenir" },
@@ -6148,7 +6148,7 @@ function ca_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/ckb.js
+// node_modules/zod/v4/locales/ckb.js
 var error7 = () => {
   const Sizable = {
     string: { unit: "\u067E\u06CC\u062A", verb: "\u0628\u06CE\u062A" },
@@ -6281,7 +6281,7 @@ function ckb_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/cs.js
+// node_modules/zod/v4/locales/cs.js
 var error8 = () => {
   const Sizable = {
     string: { unit: "znak\u016F", verb: "m\xEDt" },
@@ -6398,7 +6398,7 @@ function cs_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/da.js
+// node_modules/zod/v4/locales/da.js
 var error9 = () => {
   const Sizable = {
     string: { unit: "tegn", verb: "havde" },
@@ -6519,7 +6519,7 @@ function da_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/de.js
+// node_modules/zod/v4/locales/de.js
 var error10 = () => {
   const Sizable = {
     string: { unit: "Zeichen", verb: "zu haben" },
@@ -6633,7 +6633,7 @@ function de_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/el.js
+// node_modules/zod/v4/locales/el.js
 var error11 = () => {
   const Sizable = {
     string: { unit: "\u03C7\u03B1\u03C1\u03B1\u03BA\u03C4\u03AE\u03C1\u03B5\u03C2", verb: "\u03BD\u03B1 \u03AD\u03C7\u03B5\u03B9" },
@@ -6746,7 +6746,7 @@ function el_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/en.js
+// node_modules/zod/v4/locales/en.js
 var error12 = () => {
   const Sizable = {
     string: { unit: "characters", verb: "to have" },
@@ -6871,7 +6871,7 @@ function en_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/eo.js
+// node_modules/zod/v4/locales/eo.js
 var error13 = () => {
   const Sizable = {
     string: { unit: "karaktrojn", verb: "havi" },
@@ -6986,7 +6986,7 @@ function eo_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/es.js
+// node_modules/zod/v4/locales/es.js
 var error14 = () => {
   const Sizable = {
     string: { unit: "caracteres", verb: "tener" },
@@ -7123,7 +7123,7 @@ function es_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/fa.js
+// node_modules/zod/v4/locales/fa.js
 var error15 = () => {
   const Sizable = {
     string: { unit: "\u06A9\u0627\u0631\u0627\u06A9\u062A\u0631", verb: "\u062F\u0627\u0634\u062A\u0647 \u0628\u0627\u0634\u062F" },
@@ -7243,7 +7243,7 @@ function fa_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/fi.js
+// node_modules/zod/v4/locales/fi.js
 var error16 = () => {
   const Sizable = {
     string: { unit: "merkki\xE4", subject: "merkkijonon" },
@@ -7361,7 +7361,7 @@ function fi_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/fr.js
+// node_modules/zod/v4/locales/fr.js
 var error17 = () => {
   const Sizable = {
     string: { unit: "caract\xE8res", verb: "avoir" },
@@ -7491,7 +7491,7 @@ function fr_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/fr-CA.js
+// node_modules/zod/v4/locales/fr-CA.js
 var error18 = () => {
   const Sizable = {
     string: { unit: "caract\xE8res", verb: "avoir" },
@@ -7604,7 +7604,7 @@ function fr_CA_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/gu.js
+// node_modules/zod/v4/locales/gu.js
 var error19 = () => {
   const Sizable = {
     string: { unit: "\u0A85\u0A95\u0ACD\u0AB7\u0AB0", verb: "\u0AB9\u0ACB\u0AB5\u0ABE \u0A9C\u0ACB\u0A88\u0A8F" },
@@ -7718,7 +7718,7 @@ function gu_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/he.js
+// node_modules/zod/v4/locales/he.js
 var error20 = () => {
   const TypeNames = {
     string: { label: "\u05DE\u05D7\u05E8\u05D5\u05D6\u05EA", gender: "f" },
@@ -7920,7 +7920,7 @@ function he_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/hi.js
+// node_modules/zod/v4/locales/hi.js
 var error21 = () => {
   const Sizable = {
     string: { unit: "\u0905\u0915\u094D\u0937\u0930", verb: "\u0930\u0916\u0928\u0947 \u0915\u0947 \u0932\u093F\u090F" },
@@ -8032,7 +8032,7 @@ function hi_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/hr.js
+// node_modules/zod/v4/locales/hr.js
 var error22 = () => {
   const Sizable = {
     string: { unit: "znakova", verb: "imati" },
@@ -8159,7 +8159,7 @@ function hr_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/hu.js
+// node_modules/zod/v4/locales/hu.js
 var error23 = () => {
   const Sizable = {
     string: { unit: "karakter", verb: "legyen" },
@@ -8273,7 +8273,7 @@ function hu_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/hy.js
+// node_modules/zod/v4/locales/hy.js
 function getArmenianPlural(count, one, many) {
   return Math.abs(count) === 1 ? one : many;
 }
@@ -8432,7 +8432,7 @@ function hy_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/id.js
+// node_modules/zod/v4/locales/id.js
 var error25 = () => {
   const Sizable = {
     string: { unit: "karakter", verb: "memiliki" },
@@ -8544,7 +8544,7 @@ function id_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/is.js
+// node_modules/zod/v4/locales/is.js
 var error26 = () => {
   const Sizable = {
     string: { unit: "stafi", verb: "a\xF0 hafa" },
@@ -8659,7 +8659,7 @@ function is_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/it.js
+// node_modules/zod/v4/locales/it.js
 var error27 = () => {
   const Sizable = {
     string: { unit: "caratteri", verb: "avere" },
@@ -8773,7 +8773,7 @@ function it_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/ja.js
+// node_modules/zod/v4/locales/ja.js
 var error28 = () => {
   const Sizable = {
     string: { unit: "\u6587\u5B57", verb: "\u3067\u3042\u308B" },
@@ -8886,7 +8886,7 @@ function ja_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/ka.js
+// node_modules/zod/v4/locales/ka.js
 var error29 = () => {
   const Sizable = {
     string: { unit: "\u10E1\u10D8\u10DB\u10D1\u10DD\u10DA\u10DD", verb: "\u10E3\u10DC\u10D3\u10D0 \u10E8\u10D4\u10D8\u10EA\u10D0\u10D5\u10D3\u10D4\u10E1" },
@@ -9004,7 +9004,7 @@ function ka_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/km.js
+// node_modules/zod/v4/locales/km.js
 var error30 = () => {
   const Sizable = {
     string: { unit: "\u178F\u17BD\u17A2\u1780\u17D2\u179F\u179A", verb: "\u1782\u17BD\u179A\u1798\u17B6\u1793" },
@@ -9120,12 +9120,12 @@ function km_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/kh.js
+// node_modules/zod/v4/locales/kh.js
 function kh_default() {
   return km_default();
 }
 
-// ../../node_modules/zod/v4/locales/kn.js
+// node_modules/zod/v4/locales/kn.js
 var error31 = () => {
   const Sizable = {
     string: { unit: "\u0C85\u0C95\u0CCD\u0CB7\u0CB0\u0C97\u0CB3\u0CC1", verb: "\u0CB9\u0CCA\u0C82\u0CA6\u0CB2\u0CC1" },
@@ -9241,7 +9241,7 @@ function kn_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/ko.js
+// node_modules/zod/v4/locales/ko.js
 var error32 = () => {
   const Sizable = {
     string: { unit: "\uBB38\uC790", verb: "to have" },
@@ -9358,7 +9358,7 @@ function ko_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/lt.js
+// node_modules/zod/v4/locales/lt.js
 var capitalizeFirstCharacter = (text) => {
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
@@ -9566,7 +9566,7 @@ function lt_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/mk.js
+// node_modules/zod/v4/locales/mk.js
 var error34 = () => {
   const Sizable = {
     string: { unit: "\u0437\u043D\u0430\u0446\u0438", verb: "\u0434\u0430 \u0438\u043C\u0430\u0430\u0442" },
@@ -9681,7 +9681,7 @@ function mk_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/ms.js
+// node_modules/zod/v4/locales/ms.js
 var error35 = () => {
   const Sizable = {
     string: { unit: "aksara", verb: "mempunyai" },
@@ -9794,7 +9794,7 @@ function ms_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/ne.js
+// node_modules/zod/v4/locales/ne.js
 var error36 = () => {
   const Sizable = {
     string: { unit: "\u0905\u0915\u094D\u0937\u0930", verb: "\u0939\u0941\u0928\u0941\u092A\u0930\u094D\u091B" },
@@ -9906,7 +9906,7 @@ function ne_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/nl.js
+// node_modules/zod/v4/locales/nl.js
 var error37 = () => {
   const Sizable = {
     string: { unit: "tekens", verb: "heeft" },
@@ -10022,7 +10022,7 @@ function nl_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/nn.js
+// node_modules/zod/v4/locales/nn.js
 var error38 = () => {
   const Sizable = {
     string: { unit: "teikn", verb: "\xE5 ha" },
@@ -10136,7 +10136,7 @@ function nn_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/no.js
+// node_modules/zod/v4/locales/no.js
 var error39 = () => {
   const Sizable = {
     string: { unit: "tegn", verb: "\xE5 ha" },
@@ -10250,7 +10250,7 @@ function no_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/ota.js
+// node_modules/zod/v4/locales/ota.js
 var error40 = () => {
   const Sizable = {
     string: { unit: "harf", verb: "olmal\u0131d\u0131r" },
@@ -10365,7 +10365,7 @@ function ota_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/ps.js
+// node_modules/zod/v4/locales/ps.js
 var error41 = () => {
   const Sizable = {
     string: { unit: "\u062A\u0648\u06A9\u064A", verb: "\u0648\u0644\u0631\u064A" },
@@ -10485,7 +10485,7 @@ function ps_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/pl.js
+// node_modules/zod/v4/locales/pl.js
 var error42 = () => {
   const Sizable = {
     string: { unit: "znak\xF3w", verb: "mie\u0107" },
@@ -10600,7 +10600,7 @@ function pl_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/pt.js
+// node_modules/zod/v4/locales/pt.js
 var error43 = () => {
   const Sizable = {
     string: { unit: "caracteres" },
@@ -10744,7 +10744,7 @@ function pt_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/pt-BR.js
+// node_modules/zod/v4/locales/pt-BR.js
 var error44 = () => {
   const Sizable = {
     string: { unit: "caracteres" },
@@ -10889,7 +10889,7 @@ function pt_BR_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/ro.js
+// node_modules/zod/v4/locales/ro.js
 var error45 = () => {
   const Sizable = {
     string: { unit: "caractere", verb: "s\u0103 aib\u0103" },
@@ -11012,7 +11012,7 @@ function ro_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/ru.js
+// node_modules/zod/v4/locales/ru.js
 function getRussianPlural(count, one, few, many) {
   const absCount = Math.abs(count);
   const lastDigit = absCount % 10;
@@ -11181,7 +11181,7 @@ function ru_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/sk.js
+// node_modules/zod/v4/locales/sk.js
 var error47 = () => {
   const Sizable = {
     string: { unit: "znakov", verb: "ma\u0165" },
@@ -11298,7 +11298,7 @@ function sk_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/sl.js
+// node_modules/zod/v4/locales/sl.js
 var error48 = () => {
   const Sizable = {
     string: { unit: "znakov", verb: "imeti" },
@@ -11413,7 +11413,7 @@ function sl_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/sv.js
+// node_modules/zod/v4/locales/sv.js
 var error49 = () => {
   const Sizable = {
     string: { unit: "tecken", verb: "att ha" },
@@ -11529,7 +11529,7 @@ function sv_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/ta.js
+// node_modules/zod/v4/locales/ta.js
 var error50 = () => {
   const Sizable = {
     string: { unit: "\u0B8E\u0BB4\u0BC1\u0BA4\u0BCD\u0BA4\u0BC1\u0B95\u0BCD\u0B95\u0BB3\u0BCD", verb: "\u0B95\u0BCA\u0BA3\u0BCD\u0B9F\u0BBF\u0BB0\u0BC1\u0B95\u0BCD\u0B95 \u0BB5\u0BC7\u0BA3\u0BCD\u0B9F\u0BC1\u0BAE\u0BCD" },
@@ -11645,7 +11645,7 @@ function ta_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/tg.js
+// node_modules/zod/v4/locales/tg.js
 var error51 = () => {
   const Sizable = {
     string: { unit: "\u0430\u043B\u043E\u043C\u0430\u0442", verb: "\u0434\u043E\u0448\u0442\u0430 \u0431\u043E\u0448\u0430\u0434" },
@@ -11762,7 +11762,7 @@ function tg_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/th.js
+// node_modules/zod/v4/locales/th.js
 var error52 = () => {
   const Sizable = {
     string: { unit: "\u0E15\u0E31\u0E27\u0E2D\u0E31\u0E01\u0E29\u0E23", verb: "\u0E04\u0E27\u0E23\u0E21\u0E35" },
@@ -11878,7 +11878,7 @@ function th_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/tk.js
+// node_modules/zod/v4/locales/tk.js
 var error53 = () => {
   const Sizable = {
     string: { unit: "simwol", verb: "bolmaly" },
@@ -11986,7 +11986,7 @@ function tk_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/tr.js
+// node_modules/zod/v4/locales/tr.js
 var error54 = () => {
   const Sizable = {
     string: { unit: "karakter", verb: "olmal\u0131" },
@@ -12097,7 +12097,7 @@ function tr_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/uk.js
+// node_modules/zod/v4/locales/uk.js
 var error55 = () => {
   const Sizable = {
     string: { unit: "\u0441\u0438\u043C\u0432\u043E\u043B\u0456\u0432", verb: "\u043C\u0430\u0442\u0438\u043C\u0435" },
@@ -12211,12 +12211,12 @@ function uk_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/ua.js
+// node_modules/zod/v4/locales/ua.js
 function ua_default() {
   return uk_default();
 }
 
-// ../../node_modules/zod/v4/locales/ur.js
+// node_modules/zod/v4/locales/ur.js
 var error56 = () => {
   const Sizable = {
     string: { unit: "\u062D\u0631\u0648\u0641", verb: "\u06C1\u0648\u0646\u0627" },
@@ -12332,7 +12332,7 @@ function ur_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/uz.js
+// node_modules/zod/v4/locales/uz.js
 var error57 = () => {
   const Sizable = {
     string: { unit: "belgi", verb: "bo\u2018lishi kerak" },
@@ -12446,7 +12446,7 @@ function uz_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/vi.js
+// node_modules/zod/v4/locales/vi.js
 var error58 = () => {
   const Sizable = {
     string: { unit: "k\xFD t\u1EF1", verb: "c\xF3" },
@@ -12560,7 +12560,7 @@ function vi_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/zh-CN.js
+// node_modules/zod/v4/locales/zh-CN.js
 var error59 = () => {
   const Sizable = {
     string: { unit: "\u5B57\u7B26", verb: "\u5305\u542B" },
@@ -12675,7 +12675,7 @@ function zh_CN_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/zh-TW.js
+// node_modules/zod/v4/locales/zh-TW.js
 var error60 = () => {
   const Sizable = {
     string: { unit: "\u5B57\u5143", verb: "\u64C1\u6709" },
@@ -12788,7 +12788,7 @@ function zh_TW_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/yo.js
+// node_modules/zod/v4/locales/yo.js
 var error61 = () => {
   const Sizable = {
     string: { unit: "\xE0mi", verb: "n\xED" },
@@ -12901,7 +12901,7 @@ function yo_default() {
   };
 }
 
-// ../../node_modules/zod/v4/core/registries.js
+// node_modules/zod/v4/core/registries.js
 var _a2;
 var $output = /* @__PURE__ */ Symbol("ZodOutput");
 var $input = /* @__PURE__ */ Symbol("ZodInput");
@@ -12951,7 +12951,7 @@ function registry() {
 (_a2 = globalThis).__zod_globalRegistry ?? (_a2.__zod_globalRegistry = registry());
 var globalRegistry = globalThis.__zod_globalRegistry;
 
-// ../../node_modules/zod/v4/core/compile.js
+// node_modules/zod/v4/core/compile.js
 var INVALID = /* @__PURE__ */ Symbol.for("zod.compile.invalid");
 var FALLBACK_FLAG = /* @__PURE__ */ Symbol.for("zod.compile.fallback");
 var ZodCompileAsyncError = class extends Error {
@@ -14561,7 +14561,7 @@ function generateTransformCheck(doc, ctx, schema, accessor) {
   return accessor;
 }
 
-// ../../node_modules/zod/v4/core/api.js
+// node_modules/zod/v4/core/api.js
 function snapshotChecks(def) {
   if (def.checks)
     def.checks = [...def.checks];
@@ -15620,7 +15620,7 @@ function _stringFormat(Class2, format, fnOrRegex, _params = {}) {
   return inst;
 }
 
-// ../../node_modules/zod/v4/core/to-json-schema.js
+// node_modules/zod/v4/core/to-json-schema.js
 function assignProps(target, ...sources) {
   for (const source of sources) {
     for (const key of Reflect.ownKeys(source)) {
@@ -16150,7 +16150,7 @@ var createStandardJSONSchemaMethod = (schema, io, processors = {}) => (params) =
   return finalize(ctx, schema);
 };
 
-// ../../node_modules/zod/v4/core/json-schema-processors.js
+// node_modules/zod/v4/core/json-schema-processors.js
 var narrowMin = (agg, key, value) => {
   if (agg[key] === void 0 || value > agg[key])
     agg[key] = value;
@@ -16898,7 +16898,7 @@ function toJSONSchema(input2, params) {
   return finalize(ctx, input2);
 }
 
-// ../../node_modules/zod/v4/core/json-schema-generator.js
+// node_modules/zod/v4/core/json-schema-generator.js
 var JSONSchemaGenerator = class {
   /** @deprecated Access via ctx instead */
   get metadataRegistry() {
@@ -16976,10 +16976,10 @@ var JSONSchemaGenerator = class {
   }
 };
 
-// ../../node_modules/zod/v4/core/json-schema.js
+// node_modules/zod/v4/core/json-schema.js
 var json_schema_exports = {};
 
-// ../../node_modules/zod/v4/classic/schemas.js
+// node_modules/zod/v4/classic/schemas.js
 var schemas_exports2 = {};
 __export(schemas_exports2, {
   ZodAny: () => ZodAny,
@@ -17160,7 +17160,7 @@ __export(schemas_exports2, {
   xor: () => xor
 });
 
-// ../../node_modules/zod/v4/classic/checks.js
+// node_modules/zod/v4/classic/checks.js
 var checks_exports2 = {};
 __export(checks_exports2, {
   endsWith: () => _endsWith,
@@ -17195,7 +17195,7 @@ __export(checks_exports2, {
   uppercase: () => _uppercase
 });
 
-// ../../node_modules/zod/v4/classic/errors.js
+// node_modules/zod/v4/classic/errors.js
 var _installedErrorProtos = /* @__PURE__ */ new WeakSet([Object.prototype, Error.prototype]);
 function _lazyMethod(proto, key, make) {
   Object.defineProperty(proto, key, {
@@ -17241,7 +17241,7 @@ var ZodRealError = /* @__PURE__ */ $constructor("ZodError", initializer2, void 0
   Parent: Error
 });
 
-// ../../node_modules/zod/v4/classic/parse.js
+// node_modules/zod/v4/classic/parse.js
 var parse2 = /* @__PURE__ */ _parse(ZodRealError);
 var parseAsync2 = /* @__PURE__ */ _parseAsync(ZodRealError);
 var safeParse2 = /* @__PURE__ */ _safeParse(ZodRealError);
@@ -17255,7 +17255,7 @@ var safeDecode2 = /* @__PURE__ */ _safeDecode(ZodRealError);
 var safeEncodeAsync2 = /* @__PURE__ */ _safeEncodeAsync(ZodRealError);
 var safeDecodeAsync2 = /* @__PURE__ */ _safeDecodeAsync(ZodRealError);
 
-// ../../node_modules/zod/v4/classic/schemas.js
+// node_modules/zod/v4/classic/schemas.js
 function _ensureDefaultLocale() {
   if (!globalConfig.localeError)
     config(en_default());
@@ -18720,7 +18720,7 @@ function preprocess(fn, schema) {
   });
 }
 
-// ../../node_modules/zod/v4/classic/compat.js
+// node_modules/zod/v4/classic/compat.js
 var ZodIssueCode = {
   invalid_type: "invalid_type",
   too_big: "too_big",
@@ -18746,7 +18746,7 @@ var ZodFirstPartyTypeKind;
 /* @__PURE__ */ (function(ZodFirstPartyTypeKind2) {
 })(ZodFirstPartyTypeKind || (ZodFirstPartyTypeKind = {}));
 
-// ../../node_modules/zod/v4/classic/iso.js
+// node_modules/zod/v4/classic/iso.js
 var iso_exports = {};
 __export(iso_exports, {
   ZodISODate: () => ZodISODate,
@@ -18771,7 +18771,7 @@ function duration2(params) {
   return _isoDuration(ZodISODuration, params);
 }
 
-// ../../node_modules/zod/v4/classic/from-json-schema.js
+// node_modules/zod/v4/classic/from-json-schema.js
 var z = {
   ...schemas_exports2,
   ...checks_exports2,
@@ -19504,7 +19504,7 @@ function fromJSONSchema(schema, params) {
   return convertSchema(normalized, ctx);
 }
 
-// ../../node_modules/zod/v4/core/visit.js
+// node_modules/zod/v4/core/visit.js
 var RESOLVING = /* @__PURE__ */ Symbol("z.visit/resolving");
 function visit(schema, fnOrHandlers) {
   const fn = typeof fnOrHandlers === "function" ? fnOrHandlers : (node2, rewritten) => {
@@ -19659,7 +19659,7 @@ function visit(schema, fnOrHandlers) {
   return run(schema);
 }
 
-// ../../node_modules/zod/v4/classic/deep-partial.js
+// node_modules/zod/v4/classic/deep-partial.js
 function deepPartial(schema) {
   return visit(schema, {
     object: (s) => s.partial(),
@@ -19671,7 +19671,7 @@ function deepPartial(schema) {
   });
 }
 
-// ../../node_modules/zod/v4/classic/in-out.js
+// node_modules/zod/v4/classic/in-out.js
 function withChecks(side, checks) {
   if (!checks?.length)
     return side;
@@ -19701,7 +19701,7 @@ function output(schema) {
   });
 }
 
-// ../../node_modules/zod/v4/classic/coerce.js
+// node_modules/zod/v4/classic/coerce.js
 var coerce_exports = {};
 __export(coerce_exports, {
   bigint: () => bigint3,
@@ -23393,7 +23393,7 @@ var ApprovalRequestSchema = external_exports.object({
   artifactHash: HashSchema
 });
 
-// ../../node_modules/diff/libesm/util/yield.js
+// node_modules/diff/libesm/util/yield.js
 var enqueueTaskCalls = 0;
 var lastSetTimeoutTime = 0;
 function enqueueTask(callback) {
@@ -23410,7 +23410,7 @@ function enqueueTask(callback) {
   port2.postMessage(void 0);
 }
 
-// ../../node_modules/diff/libesm/diff/base.js
+// node_modules/diff/libesm/diff/base.js
 var Diff = class _Diff {
   diff(oldStr, newStr, options = {}) {
     let callback;
@@ -23758,7 +23758,7 @@ var Diff = class _Diff {
   }
 };
 
-// ../../node_modules/diff/libesm/diff/line.js
+// node_modules/diff/libesm/diff/line.js
 var LineDiff = class extends Diff {
   constructor() {
     super(...arguments);
@@ -23796,7 +23796,7 @@ function tokenize(value, options) {
   return value.match(/.*?\n|.+$/gs) || [];
 }
 
-// ../../node_modules/diff/libesm/patch/create.js
+// node_modules/diff/libesm/patch/create.js
 function structuredPatch(oldFileName, newFileName, oldStr, newStr, oldHeader, newHeader, options) {
   let optionsObj;
   if (!options) {
@@ -26900,10 +26900,298 @@ ${review.markdown}`);
   };
 }
 
+// src/dsh-plugin/dsh-bridge.ts
+function readService(ctx, name2) {
+  if (!ctx || typeof ctx !== "object") return void 0;
+  const record2 = ctx;
+  const getter = record2.get;
+  if (typeof getter === "function") {
+    try {
+      const value = getter.call(ctx, name2);
+      if (value !== void 0 && value !== null) return value;
+    } catch {
+    }
+  }
+  return record2[name2];
+}
+function resolveDshHost(ctx) {
+  const llm = readService(ctx, "llm");
+  if (!llm || typeof llm !== "object" || typeof llm.stream !== "function") return void 0;
+  const defaultModel = readService(ctx, "agentDefaultModel");
+  return {
+    llm,
+    ...defaultModel && typeof defaultModel === "object" && typeof defaultModel.currentSelection === "function" ? { agentDefaultModel: defaultModel } : {}
+  };
+}
+function readAgentSelection(agent) {
+  if (!agent || typeof agent !== "object") return void 0;
+  const model = agent.model;
+  if (!model || typeof model !== "object" || typeof model.current !== "function") return void 0;
+  try {
+    const value = model.current();
+    return normalizeSelection(value);
+  } catch {
+    return void 0;
+  }
+}
+function normalizeSelection(value) {
+  if (!value || typeof value !== "object") return void 0;
+  const provider = value.provider;
+  const model = value.model;
+  if (typeof provider !== "string" || provider.trim() === "" || typeof model !== "string" || model.trim() === "") return void 0;
+  const effort = value.reasoningEffort;
+  return {
+    provider: provider.trim(),
+    model: model.trim(),
+    ...typeof effort === "string" && effort.trim() !== "" ? { reasoningEffort: effort.trim() } : {}
+  };
+}
+function resolveDshSelection(host, agent, modelOverride) {
+  let selection = readAgentSelection(agent);
+  if (!selection && host.agentDefaultModel) {
+    try {
+      selection = normalizeSelection(host.agentDefaultModel.currentSelection());
+    } catch {
+      selection = void 0;
+    }
+  }
+  if (!selection) {
+    throw new ValidationError(
+      "DSH \u6A21\u578B\u8DEF\u7531\u5C1A\u672A\u5C31\u7EEA\uFF1A\u672A\u627E\u5230\u5F53\u524D Agent \u6216 DSH \u9ED8\u8BA4\u9009\u62E9\u7684\u63D0\u4F9B\u65B9/\u6A21\u578B\u3002\u8BF7\u5148\u5728 DSH \u4E2D\u9009\u62E9\u6A21\u578B\u540E\u518D\u8BD5\u3002",
+      void 0,
+      "DSH_MODEL_NOT_CONFIGURED"
+    );
+  }
+  const override = typeof modelOverride === "string" ? modelOverride.trim() : "";
+  return { provider: selection.provider, ...override !== "" ? { model: override } : { model: selection.model } };
+}
+function resolveDshHostOrThrow(ctx) {
+  const host = resolveDshHost(ctx);
+  if (!host) {
+    throw new ValidationError(
+      "provider=dsh \u9700\u8981 DSH \u5BBF\u4E3B\u63D0\u4F9B LLM \u670D\u52A1\uFF08ctx.llm\uFF09\uFF0C\u4F46\u5F53\u524D\u8FD0\u884C\u73AF\u5883\u6CA1\u6709\u8BE5\u670D\u52A1\u3002\u8BF7\u6539\u7531 DSH \u5185\u8FD0\u884C\uFF0C\u6216\u5207\u56DE provider=mock / \u663E\u5F0F\u5916\u90E8\u63D0\u4F9B\u65B9\u3002",
+      void 0,
+      "DSH_LLM_UNAVAILABLE"
+    );
+  }
+  return host;
+}
+function readAgentSessionId(agent) {
+  if (!agent || typeof agent !== "object") return void 0;
+  const sessionId = agent.session?.id;
+  return typeof sessionId === "string" && sessionId !== "" ? sessionId : void 0;
+}
+function mapUsage(raw) {
+  if (!raw || typeof raw !== "object") return { ...UNAVAILABLE_USAGE };
+  const hasInput = typeof raw.inputTokens === "number" || typeof raw.cacheReadTokens === "number" || typeof raw.cacheWriteTokens === "number";
+  const input2 = hasInput ? (raw.inputTokens ?? 0) + (raw.cacheReadTokens ?? 0) + (raw.cacheWriteTokens ?? 0) : null;
+  const output2 = typeof raw.outputTokens === "number" ? raw.outputTokens : null;
+  const total = typeof raw.totalTokens === "number" ? raw.totalTokens : null;
+  if (!hasInput && output2 === null && total === null) return { ...UNAVAILABLE_USAGE };
+  return makeUsage(input2, output2, total, "provider");
+}
+function isRetryableFailure(failure2) {
+  if (typeof failure2?.status !== "number") return true;
+  return failure2.status === 408 || failure2.status === 409 || failure2.status === 425 || failure2.status === 429 || failure2.status >= 500;
+}
+function errorText(error62) {
+  return error62 instanceof Error ? error62.message : String(error62);
+}
+function statusFromSignal(optionsSignal, timeoutSignal) {
+  if (optionsSignal?.aborted) return optionsSignal.reason === timeoutSignal.reason && timeoutSignal.aborted ? "timeout" : "cancelled";
+  if (timeoutSignal.aborted) return "timeout";
+  return null;
+}
+var DshLlmClient = class {
+  provider = "dsh";
+  capabilities;
+  selection;
+  options;
+  sequence = 0;
+  constructor(options) {
+    this.options = options;
+    this.selection = { ...options.selection };
+    this.capabilities = {
+      supportsTemperature: false,
+      supportsSeed: false,
+      supportsJsonObject: false,
+      supportsJsonSchema: false,
+      maxOutputTokens: options.maxRequestOutputTokens ?? 8192,
+      pricing: null,
+      notes: ["\u6A21\u578B\u8BF7\u6C42\u7ECF\u7531 DSH \u5BBF\u4E3B LLM \u670D\u52A1\uFF08ctx.llm\uFF09\u8DEF\u7531\uFF1B\u6A21\u578B\u3001\u51ED\u636E\u4E0E\u63D0\u4F9B\u65B9\u5747\u7531 DSH \u7BA1\u7406\u3002"]
+    };
+  }
+  emit(event) {
+    try {
+      this.options.tracer?.(event);
+    } catch {
+    }
+  }
+  async generate(request, options) {
+    const started = Date.now();
+    const sequence = ++this.sequence;
+    const route = this.selection;
+    const timeoutMs = Number.isFinite(request.timeoutMs) && request.timeoutMs > 0 ? request.timeoutMs : 12e4;
+    const timeoutSignal = AbortSignal.timeout(timeoutMs);
+    const signal = options?.signal ? AbortSignal.any([options.signal, timeoutSignal]) : timeoutSignal;
+    this.emit({ type: "request-start", requestId: request.requestId, task: request.task, provider: route.provider, model: route.model, sequence });
+    const finish = (response) => {
+      const full = {
+        ...response,
+        providerRequestId: null,
+        model: route.model,
+        latencyMs: Date.now() - started
+      };
+      this.emit({
+        type: "request-end",
+        requestId: request.requestId,
+        task: request.task,
+        provider: route.provider,
+        model: route.model,
+        sequence,
+        status: full.status === "ok" ? "ok" : full.status,
+        latencyMs: full.latencyMs,
+        usage: full.usage,
+        ...full.error ? { error: { code: full.error.code, message: full.error.message } } : {}
+      });
+      return full;
+    };
+    const aborted2 = statusFromSignal(options?.signal, timeoutSignal);
+    if (aborted2) {
+      return finish({
+        status: aborted2,
+        rawText: null,
+        usage: { ...UNAVAILABLE_USAGE },
+        error: aborted2 === "timeout" ? { code: "TIMEOUT", message: `model call exceeded ${timeoutMs}ms`, retryable: true } : { code: "CANCELLED", message: "caller cancelled before request", retryable: false }
+      });
+    }
+    const deltas = /* @__PURE__ */ new Map();
+    const blocks = /* @__PURE__ */ new Map();
+    let sawDelta = false;
+    let usage;
+    let finishKind;
+    let failure2;
+    try {
+      const streamOptions = {
+        provider: route.provider,
+        model: route.model,
+        messages: [{ role: "user", content: [{ type: "text", text: request.user }] }],
+        system: request.system,
+        maxTokens: request.maxOutputTokens,
+        signal,
+        purpose: this.options.purpose ?? "plan-divergence",
+        ...this.options.sessionId ? { sessionId: this.options.sessionId } : {}
+      };
+      let iterable;
+      if (typeof this.options.llm.prepareCall === "function") {
+        const prepared = await this.options.llm.prepareCall(
+          { provider: route.provider, model: route.model, maxTokens: request.maxOutputTokens },
+          signal,
+          (controls, model) => {
+            const leastEffort = model.reasoning?.efforts?.[0]?.id;
+            return leastEffort ? { ...controls, reasoningEffort: leastEffort } : { ...controls };
+          }
+        );
+        iterable = prepared.stream({ ...streamOptions, ...prepared.config });
+      } else {
+        iterable = this.options.llm.stream(streamOptions);
+      }
+      for await (const chunk of iterable) {
+        if (signal.aborted) break;
+        if (!chunk || typeof chunk !== "object") continue;
+        if (chunk.type === "text-delta" && typeof chunk.text === "string") {
+          const index = typeof chunk.index === "number" ? chunk.index : 0;
+          deltas.set(index, (deltas.get(index) ?? "") + chunk.text);
+          sawDelta = true;
+        } else if (chunk.type === "block-end" && chunk.block?.type === "text" && typeof chunk.block.text === "string") {
+          const index = typeof chunk.index === "number" ? chunk.index : 0;
+          blocks.set(index, chunk.block.text);
+        } else if (chunk.type === "usage" && chunk.usage) {
+          usage = chunk.usage;
+        } else if (chunk.type === "finish") {
+          finishKind = chunk.reason?.kind;
+          failure2 = chunk.reason?.failure;
+        }
+      }
+    } catch (error62) {
+      const abortedAfter = statusFromSignal(options?.signal, timeoutSignal);
+      if (abortedAfter) {
+        return finish({
+          status: abortedAfter,
+          rawText: null,
+          usage: { ...UNAVAILABLE_USAGE },
+          error: abortedAfter === "timeout" ? { code: "TIMEOUT", message: `model call exceeded ${timeoutMs}ms`, retryable: true } : { code: "CANCELLED", message: "caller cancelled the request", retryable: false }
+        });
+      }
+      return finish({
+        status: "error",
+        rawText: null,
+        usage: { ...UNAVAILABLE_USAGE },
+        error: { code: "DSH_STREAM_EXCEPTION", message: errorText(error62), retryable: true }
+      });
+    }
+    const mappedUsage = mapUsage(usage);
+    const abortedAfterLoop = statusFromSignal(options?.signal, timeoutSignal);
+    if (abortedAfterLoop) {
+      return finish({
+        status: abortedAfterLoop,
+        rawText: null,
+        usage: mappedUsage,
+        error: abortedAfterLoop === "timeout" ? { code: "TIMEOUT", message: `model call exceeded ${timeoutMs}ms`, retryable: true } : { code: "CANCELLED", message: "caller cancelled the request", retryable: false }
+      });
+    }
+    if (finishKind === void 0) {
+      return finish({
+        status: "error",
+        rawText: null,
+        usage: mappedUsage,
+        error: { code: "DSH_STREAM_INCOMPLETE", message: "DSH \u6A21\u578B\u6D41\u5728 finish \u4E4B\u524D\u7ED3\u675F", retryable: true }
+      });
+    }
+    if (finishKind === "error" || finishKind === "aborted") {
+      const isAborted = finishKind === "aborted";
+      const status = isAborted ? "cancelled" : "error";
+      const code = failure2?.code ?? (isAborted ? "ABORTED" : "DSH_STREAM_ERROR");
+      const message = failure2?.message ?? (isAborted ? "DSH \u6A21\u578B\u8C03\u7528\u88AB\u4E2D\u6B62" : "DSH \u6A21\u578B\u8C03\u7528\u5931\u8D25");
+      return finish({
+        status,
+        rawText: null,
+        usage: mappedUsage,
+        error: {
+          code,
+          message,
+          retryable: status === "error" && isRetryableFailure(failure2),
+          ...typeof failure2?.status === "number" ? { httpStatus: failure2.status } : {}
+        }
+      });
+    }
+    const joinMap = (map2) => [...map2.entries()].sort((a, b) => a[0] - b[0]).map(([, text]) => text).join("");
+    let rawText = sawDelta ? joinMap(deltas) : joinMap(blocks);
+    if (rawText === "" && blocks.size > 0) rawText = joinMap(blocks);
+    return finish({
+      status: "ok",
+      rawText,
+      usage: mappedUsage,
+      finishReason: finishKind
+    });
+  }
+};
+function createDshClient(host, selection, options = {}) {
+  const sessionId = readAgentSessionId(options.agent);
+  return new DshLlmClient({
+    llm: host.llm,
+    selection,
+    ...options.tracer ? { tracer: options.tracer } : {},
+    ...sessionId ? { sessionId } : {},
+    ...options.purpose ? { purpose: options.purpose } : {},
+    ...options.maxRequestOutputTokens ? { maxRequestOutputTokens: options.maxRequestOutputTokens } : {}
+  });
+}
+
 // src/dsh-plugin/index.ts
 var name = "plan-divergence";
 var inject = ["tools", "workingDirectory"];
-var PROVIDERS = ["mock", "configured", "openai-compatible", "anthropic"];
+var PROVIDERS = ["mock", "dsh", "configured", "openai-compatible", "anthropic"];
 function resolveConfig(raw) {
   const config2 = raw ?? {};
   const provider = config2.provider ?? "mock";
@@ -26955,7 +27243,7 @@ var ToolArgsSchema = external_exports.object({
   reviewCriteria: external_exports.string().optional(),
   runId: external_exports.string().optional(),
   select: external_exports.array(external_exports.string()).optional(),
-  provider: external_exports.enum(["mock", "configured", "openai-compatible", "anthropic"]).optional(),
+  provider: external_exports.enum(["mock", "dsh", "configured", "openai-compatible", "anthropic"]).optional(),
   model: external_exports.string().optional(),
   baseUrl: external_exports.never().optional(),
   withFeedback: external_exports.boolean().optional(),
@@ -26979,7 +27267,7 @@ var PARAMETERS_SCHEMA = {
     reviewCriteria: { type: "string", description: "action=creative \u53EF\u9009\uFF1A\u7528\u6237\u81EA\u5B9A\u4E49 AI \u5BA1\u6838\u6807\u51C6\uFF0C\u6BCF\u884C\u4E00\u6761\uFF08\u6700\u591A 8 \u6761\uFF0C\u6BCF\u6761 0\u201310 \u5206\uFF1B\u53EF\u5199\u6210\u300C\u7EF4\u5EA6\u540D\uFF1A\u8BF4\u660E\u300D\uFF09\u3002\u7559\u7A7A\u4F7F\u7528\u9ED8\u8BA4\u91CF\u8868\uFF1A\u6E38\u620F\u6A21\u5F0F\u4E3A\u73A9\u6CD5\u4E94\u7EF4\uFF0C\u5176\u4ED6\u6A21\u5F0F\u4E3A\u901A\u7528\u8BBE\u8BA1\u4E94\u7EF4\u3002" },
     runId: { type: "string", description: "\u8FD0\u884C ID\uFF08context \u4E4B\u5916\u7684 action \u5FC5\u586B\uFF09\u3002" },
     select: { type: "array", items: { type: "string" }, description: 'action=delta\uFF1A\u7531\u4EBA\u660E\u786E\u9009\u5B9A\u8FDB\u5165\u589E\u91CF\u7684\u5019\u9009 ID\uFF081\u20133 \u4E2A\uFF09\uFF0C\u4F8B\u5982 ["C01","C04"]\u3002' },
-    provider: { type: "string", enum: ["mock", "configured", "openai-compatible", "anthropic"], description: "action=explore/review\uFF1A\u4E34\u65F6\u8986\u76D6\u63D0\u4F9B\u65B9\uFF1B\u771F\u5B9E\u63D0\u4F9B\u65B9\u8FD8\u9700\u4EBA\u5DE5\u5728\u63D2\u4EF6\u914D\u7F6E allowRealProviders=true \u4E14\u63D0\u4F9B\u51ED\u636E\u73AF\u5883\u53D8\u91CF\u3002\u9ED8\u8BA4\u4F7F\u7528\u63D2\u4EF6\u914D\u7F6E\u3002" },
+    provider: { type: "string", enum: ["mock", "dsh", "configured", "openai-compatible", "anthropic"], description: "action=explore/review/creative\uFF1A\u4E34\u65F6\u8986\u76D6\u63D0\u4F9B\u65B9\u3002dsh \u8868\u793A\u6865\u63A5 DSH \u5BBF\u4E3B\u5F53\u524D\u6A21\u578B\uFF08\u4F7F\u7528 DSH \u5DF2\u914D\u7F6E\u7684\u63D0\u4F9B\u65B9/\u51ED\u636E\uFF0C\u7531 ctx.llm \u8DEF\u7531\uFF1B\u65E0\u9700\u63D2\u4EF6\u53E6\u914D\u5BC6\u94A5\uFF09\uFF1B\u5916\u90E8\u63D0\u4F9B\u65B9\u4ECD\u9700\u4EBA\u5DE5\u5728\u63D2\u4EF6\u914D\u7F6E allowRealProviders=true \u4E14\u63D0\u4F9B\u51ED\u636E\u73AF\u5883\u53D8\u91CF\u3002\u9ED8\u8BA4\u4F7F\u7528\u63D2\u4EF6\u914D\u7F6E\u3002" },
     model: { type: "string", description: "\u771F\u5B9E\u63D0\u4F9B\u65B9\u6A21\u578B ID\uFF1B\u9ED8\u8BA4\u53D6\u914D\u7F6E\u6216\u73AF\u5883\u53D8\u91CF\u3002" },
     withFeedback: { type: "boolean", description: "action=review\uFF1A\u5E26\u7740\u5DF2\u8BB0\u5F55\u7684\u4EBA\u5DE5\u53CD\u9988\u91CD\u65B0\u8BC4\u5BA1\uFF0C\u751F\u6210\u65B0\u7248\u672C\u3002" },
     fullReview: { type: "boolean", description: "action=review\uFF1A\u4E0E withFeedback \u540C\u7528\u65F6\u5F3A\u5236\u5168\u91CF\u91CD\u5BA1\u6240\u6709\u5019\u9009\uFF1B\u9ED8\u8BA4\u4EC5\u91CD\u5BA1\u6709\u5177\u4F53\u53CD\u9988\u7684\u5019\u9009\uFF08\u53D7\u5F71\u54CD\u5B50\u96C6\uFF09\uFF0C\u5176\u4F59\u8BC4\u5BA1\u6CBF\u7528\u4E0A\u4E00\u5B8C\u6574\u7248\u672C\u3002" },
@@ -27014,6 +27302,108 @@ function errorResult(error62) {
   }
   const message = error62 instanceof Error ? error62.message : String(error62);
   return { ok: false, status: "error", summary: `PlanDivergence \u5185\u90E8\u9519\u8BEF\uFF1A${clip(message)}`, data: { error: { code: "INTERNAL_ERROR", message } } };
+}
+function resolveExecution(input2) {
+  const { config: config2, provider } = input2;
+  if (provider === "dsh") {
+    const host = resolveDshHostOrThrow(input2.hostCtx);
+    const selection = resolveDshSelection(host, input2.agent, input2.modelOverride ?? config2.model);
+    const client = createDshClient(host, selection, {
+      ...input2.tracer ? { tracer: input2.tracer } : {},
+      ...input2.agent !== void 0 ? { agent: input2.agent } : {},
+      purpose: "plan-divergence",
+      maxRequestOutputTokens: config2.budgetPolicy.maxOutputTokensPerRequest
+    });
+    return {
+      client,
+      model: selection.model,
+      provider,
+      allowReal: true,
+      start: { via: "dsh", provider: "dsh", model: selection.model, upstreamProvider: selection.provider, upstreamModel: selection.model }
+    };
+  }
+  if (provider === "mock") {
+    const model2 = input2.modelOverride ?? config2.model ?? "mock-deterministic-v1";
+    return { provider, model: model2, allowReal: false, start: { via: "mock", provider: "mock", model: model2 } };
+  }
+  const model = input2.modelOverride ?? config2.model ?? "configured-model";
+  return {
+    provider,
+    model,
+    allowReal: config2.allowRealProviders === true,
+    start: { via: "external", provider, model }
+  };
+}
+function modelOptionsFor(execution, config2) {
+  if (execution.client) {
+    return { client: execution.client, ...execution.model ? { model: execution.model } : {} };
+  }
+  return {
+    provider: execution.provider,
+    allowReal: execution.allowReal,
+    ...execution.model ? { model: execution.model } : {},
+    ...config2.baseUrl ? { baseUrl: config2.baseUrl } : {}
+  };
+}
+function ndjsonResponse(run, requestSignal) {
+  const encoder = new TextEncoder();
+  const abort = new AbortController();
+  const onAbort = () => {
+    abort.abort(requestSignal?.reason ?? new Error("request aborted"));
+  };
+  if (requestSignal) {
+    if (requestSignal.aborted) abort.abort(requestSignal.reason);
+    else requestSignal.addEventListener("abort", onAbort, { once: true });
+  }
+  let streamController;
+  let closed = false;
+  const cleanup = () => {
+    requestSignal?.removeEventListener("abort", onAbort);
+  };
+  const emit = (event) => {
+    if (closed || !streamController) return;
+    try {
+      streamController.enqueue(encoder.encode(`${JSON.stringify(event)}
+`));
+    } catch {
+    }
+  };
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    cleanup();
+    try {
+      streamController?.close();
+    } catch {
+    }
+  };
+  const body = new ReadableStream({
+    start(controller) {
+      streamController = controller;
+      void (async () => {
+        try {
+          await run(emit, abort.signal);
+        } catch (error62) {
+          emit({ type: "error", ...errorResult(error62) });
+        } finally {
+          close();
+        }
+      })();
+    },
+    cancel() {
+      closed = true;
+      cleanup();
+      abort.abort();
+    }
+  });
+  return new Response(body, {
+    status: 200,
+    headers: {
+      "content-type": "application/x-ndjson; charset=utf-8",
+      "cache-control": "no-cache, no-transform",
+      "x-accel-buffering": "no"
+    }
+  });
 }
 function gameDesignSummary(result, wsCwd) {
   const reviewSummary = result.review ? `\u5DF2\u5F00\u542F AI \u5BA1\u6838\uFF082 \u4F4D\u72EC\u7ACB AI \u76F2\u8BC4\uFF0C\u5408\u8BAE\u9996\u9009 ${result.review.topPick}\u300A${result.review.topPickTitle}\u300B\uFF0C${result.review.budget.requests} \u6B21\u8C03\u7528\uFF0C\u62A5\u544A\u89C1 ai-review.md\uFF09` : result.reviewError ? `AI \u5BA1\u6838\u5DF2\u5C1D\u8BD5\u4F46\u672A\u5B8C\u6210\uFF08${result.reviewError.code}: ${result.reviewError.message}\uFF09\uFF0C\u53CC\u8F68\u63D0\u6848\u4ECD\u5DF2\u751F\u6210\uFF0C\u53EF\u7A0D\u540E\u4E3A\u5F53\u524D\u63D0\u6848\u91CD\u8BD5 AI \u5BA1\u6838` : "\u672A\u5F00\u542F AI \u5BA1\u6838";
@@ -27131,7 +27521,7 @@ function assertReviewCriteriaLines(value) {
   if (typeof value !== "string") return;
   validateReviewCriteriaText(value);
 }
-function createGameDesignFetchHandler(rawConfig, source = process.cwd()) {
+function createGameDesignFetchHandler(rawConfig, source = process.cwd(), hostCtx) {
   const config2 = resolveConfig(rawConfig);
   return async (request) => {
     try {
@@ -27151,6 +27541,7 @@ function createGameDesignFetchHandler(rawConfig, source = process.cwd()) {
       if (typeof input2.brief !== "string" || input2.brief.trim() === "") {
         throw new ValidationError("brief \u4E0D\u80FD\u4E3A\u7A7A", void 0, "GAME_HTTP_BRIEF_REQUIRED");
       }
+      const brief = input2.brief;
       if (input2.aiReview !== void 0 && typeof input2.aiReview !== "boolean") {
         throw new ValidationError("aiReview \u5FC5\u987B\u662F\u5E03\u5C14\u503C", void 0, "GAME_HTTP_AI_REVIEW_INVALID");
       }
@@ -27163,30 +27554,36 @@ function createGameDesignFetchHandler(rawConfig, source = process.cwd()) {
       if (input2.name !== void 0 && typeof input2.name !== "string") {
         throw new ValidationError("name \u5FC5\u987B\u662F\u5B57\u7B26\u4E32", void 0, "GAME_HTTP_NAME_INVALID");
       }
+      if (input2.stream !== void 0 && typeof input2.stream !== "boolean") {
+        throw new ValidationError("stream \u5FC5\u987B\u662F\u5E03\u5C14\u503C", void 0, "GAME_HTTP_STREAM_INVALID");
+      }
       const wsCwd = resolveWorkspaceDir(input2.workspacePath, source);
       const runsRoot = resolveInsideRoot(wsCwd, config2.runsDir, { label: "runsDir" });
-      const provider = config2.provider;
-      const allowReal = provider !== "mock" && config2.allowRealProviders === true;
-      const result = await runGameDesign({
-        briefMarkdown: input2.brief,
-        ...typeof input2.name === "string" && input2.name.trim() !== "" ? { name: input2.name } : {},
-        ...input2.aiReview === true ? { aiReview: true } : {},
-        ...typeof input2.reviewCriteria === "string" && input2.reviewCriteria.trim() !== "" ? { reviewCriteria: input2.reviewCriteria } : {},
-        runsRoot,
-        provider,
-        allowReal,
-        ...config2.model ? { model: config2.model } : {},
-        ...config2.baseUrl ? { baseUrl: config2.baseUrl } : {},
-        budgetPolicy: config2.budgetPolicy,
-        ...request.signal ? { signal: request.signal } : {}
-      });
-      return jsonResponse(200, {
-        ok: true,
-        status: "complete",
-        runId: result.runId,
-        summary: gameDesignSummary(result, wsCwd),
-        data: gameDesignData(result, wsCwd)
-      });
+      const streaming = input2.stream === true;
+      const executeWith = async (execution2, signal) => {
+        const result = await runGameDesign({
+          briefMarkdown: brief,
+          ...typeof input2.name === "string" && input2.name.trim() !== "" ? { name: input2.name } : {},
+          ...input2.aiReview === true ? { aiReview: true } : {},
+          ...typeof input2.reviewCriteria === "string" && input2.reviewCriteria.trim() !== "" ? { reviewCriteria: input2.reviewCriteria } : {},
+          runsRoot,
+          ...modelOptionsFor(execution2, config2),
+          budgetPolicy: config2.budgetPolicy,
+          ...signal ? { signal } : {}
+        });
+        return { ok: true, status: "complete", runId: result.runId, summary: gameDesignSummary(result, wsCwd), data: gameDesignData(result, wsCwd) };
+      };
+      if (streaming) {
+        return ndjsonResponse(async (emit, signal) => {
+          const execution2 = resolveExecution({ config: config2, ...hostCtx !== void 0 ? { hostCtx } : {}, provider: config2.provider, tracer: (event) => emit(event) });
+          emit({ type: "start", ...execution2.start });
+          const payload2 = await executeWith(execution2, signal);
+          emit({ type: "result", payload: payload2 });
+        }, request.signal);
+      }
+      const execution = resolveExecution({ config: config2, ...hostCtx !== void 0 ? { hostCtx } : {}, provider: config2.provider });
+      const payload = await executeWith(execution, request.signal);
+      return jsonResponse(200, payload);
     } catch (error62) {
       const result = errorResult(error62);
       const status = error62 instanceof PlanDivergenceError && !error62.code.startsWith("INTERNAL") ? 400 : 500;
@@ -27194,7 +27591,7 @@ function createGameDesignFetchHandler(rawConfig, source = process.cwd()) {
     }
   };
 }
-function createGameDesignReviewFetchHandler(rawConfig, source = process.cwd()) {
+function createGameDesignReviewFetchHandler(rawConfig, source = process.cwd(), hostCtx) {
   const config2 = resolveConfig(rawConfig);
   return async (request) => {
     try {
@@ -27218,42 +27615,54 @@ function createGameDesignReviewFetchHandler(rawConfig, source = process.cwd()) {
         throw new ValidationError("reviewCriteria \u5FC5\u987B\u662F\u5B57\u7B26\u4E32\uFF08\u6BCF\u884C\u4E00\u6761\u5BA1\u6838\u6807\u51C6\uFF09", void 0, "GAME_HTTP_REVIEW_CRITERIA_INVALID");
       }
       assertReviewCriteriaLines(input2.reviewCriteria);
+      if (input2.stream !== void 0 && typeof input2.stream !== "boolean") {
+        throw new ValidationError("stream \u5FC5\u987B\u662F\u5E03\u5C14\u503C", void 0, "GAME_HTTP_STREAM_INVALID");
+      }
       const wsCwd = resolveWorkspaceDir(input2.workspacePath, source);
       const runsRoot = resolveInsideRoot(wsCwd, config2.runsDir, { label: "runsDir" });
       const runDir = resolveInsideRoot(runsRoot, path10.join("game", input2.runId), { label: "runId" });
       if (!fs8.existsSync(runDir)) throw new ValidationError("\u627E\u4E0D\u5230\u5BF9\u5E94\u7684\u53CC\u8F68\u6E38\u620F\u8BBE\u8BA1\u8FD0\u884C", { runId: input2.runId }, "GAME_HTTP_RUN_NOT_FOUND");
-      const provider = config2.provider;
-      const allowReal = provider !== "mock" && config2.allowRealProviders === true;
-      const result = await runGameDesignReviewForExistingRun({
-        runDir,
-        provider,
-        allowReal,
-        ...config2.model ? { model: config2.model } : {},
-        ...config2.baseUrl ? { baseUrl: config2.baseUrl } : {},
-        budgetPolicy: config2.budgetPolicy,
-        ...typeof input2.reviewCriteria === "string" && input2.reviewCriteria.trim() !== "" ? { reviewCriteria: input2.reviewCriteria } : {},
-        ...request.signal ? { signal: request.signal } : {}
-      });
-      const review = result.review;
-      return jsonResponse(200, {
-        ok: true,
-        status: "complete",
-        runId: result.runId,
-        summary: `AI \u5BA1\u6838\u5B8C\u6210\uFF082 \u4F4D\u72EC\u7ACB AI \u76F2\u8BC4\uFF0C\u5408\u8BAE\u9996\u9009 ${review.topPick}\u300A${review.topPickTitle}\u300B\uFF0C${review.budget.requests} \u6B21\u8C03\u7528\uFF1B\u672A\u91CD\u65B0\u751F\u6210\u73A9\u6CD5\u63D0\u6848\uFF09\u3002${result.realCalls ? "" : "\uFF08\u79BB\u7EBF Mock\uFF0C\u4EC5\u9A8C\u8BC1\u6D41\u7A0B\uFF0C\u4E0D\u4EE3\u8868\u771F\u5B9E\u8BC4\u5BA1\u6C34\u5E73\uFF09"}\u62A5\u544A\u5199\u5165 ${relDir(wsCwd, path10.join(runDir, "ai-review.md"))}\u3002`,
-        data: {
-          gameDesignId: result.runId,
+      const streaming = input2.stream === true;
+      const executeWith = async (execution2, signal) => {
+        const result = await runGameDesignReviewForExistingRun({
+          runDir,
+          ...modelOptionsFor(execution2, config2),
+          budgetPolicy: config2.budgetPolicy,
+          ...typeof input2.reviewCriteria === "string" && input2.reviewCriteria.trim() !== "" ? { reviewCriteria: input2.reviewCriteria } : {},
+          ...signal ? { signal } : {}
+        });
+        const review = result.review;
+        return {
+          ok: true,
+          status: "complete",
           runId: result.runId,
-          runDir: relDir(wsCwd, runDir),
-          workspacePath: wsCwd,
-          name: result.name,
-          provider: review.provider,
-          model: review.model,
-          realCalls: result.realCalls,
-          counts: { totalRequests: result.totalRequests, reviewers: review.reviewerCount, reviewRequests: review.budget.requests },
-          aiReview: aiReviewData(review, wsCwd, runDir),
-          artifacts: result.artifacts
-        }
-      });
+          summary: `AI \u5BA1\u6838\u5B8C\u6210\uFF082 \u4F4D\u72EC\u7ACB AI \u76F2\u8BC4\uFF0C\u5408\u8BAE\u9996\u9009 ${review.topPick}\u300A${review.topPickTitle}\u300B\uFF0C${review.budget.requests} \u6B21\u8C03\u7528\uFF1B\u672A\u91CD\u65B0\u751F\u6210\u73A9\u6CD5\u63D0\u6848\uFF09\u3002${result.realCalls ? "" : "\uFF08\u79BB\u7EBF Mock\uFF0C\u4EC5\u9A8C\u8BC1\u6D41\u7A0B\uFF0C\u4E0D\u4EE3\u8868\u771F\u5B9E\u8BC4\u5BA1\u6C34\u5E73\uFF09"}\u62A5\u544A\u5199\u5165 ${relDir(wsCwd, path10.join(runDir, "ai-review.md"))}\u3002`,
+          data: {
+            gameDesignId: result.runId,
+            runId: result.runId,
+            runDir: relDir(wsCwd, runDir),
+            workspacePath: wsCwd,
+            name: result.name,
+            provider: review.provider,
+            model: review.model,
+            realCalls: result.realCalls,
+            counts: { totalRequests: result.totalRequests, reviewers: review.reviewerCount, reviewRequests: review.budget.requests },
+            aiReview: aiReviewData(review, wsCwd, runDir),
+            artifacts: result.artifacts
+          }
+        };
+      };
+      if (streaming) {
+        return ndjsonResponse(async (emit, signal) => {
+          const execution2 = resolveExecution({ config: config2, ...hostCtx !== void 0 ? { hostCtx } : {}, provider: config2.provider, tracer: (event) => emit(event) });
+          emit({ type: "start", ...execution2.start });
+          const payload2 = await executeWith(execution2, signal);
+          emit({ type: "result", payload: payload2 });
+        }, request.signal);
+      }
+      const execution = resolveExecution({ config: config2, ...hostCtx !== void 0 ? { hostCtx } : {}, provider: config2.provider });
+      const payload = await executeWith(execution, request.signal);
+      return jsonResponse(200, payload);
     } catch (error62) {
       const result = errorResult(error62);
       const status = error62 instanceof PlanDivergenceError && !error62.code.startsWith("INTERNAL") ? 400 : 500;
@@ -27261,7 +27670,7 @@ function createGameDesignReviewFetchHandler(rawConfig, source = process.cwd()) {
     }
   };
 }
-function createCreativeFetchHandler(rawConfig, source = process.cwd()) {
+function createCreativeFetchHandler(rawConfig, source = process.cwd(), hostCtx) {
   const config2 = resolveConfig(rawConfig);
   return async (request) => {
     try {
@@ -27281,6 +27690,7 @@ function createCreativeFetchHandler(rawConfig, source = process.cwd()) {
       if (typeof input2.brief !== "string" || input2.brief.trim() === "") {
         throw new ValidationError("brief \u4E0D\u80FD\u4E3A\u7A7A", void 0, "CREATIVE_HTTP_BRIEF_REQUIRED");
       }
+      const brief = input2.brief;
       if (input2.mode !== void 0 && input2.mode !== "creative" && input2.mode !== "direct") {
         throw new ValidationError("mode \u4EC5\u652F\u6301 creative \u6216 direct", { mode: input2.mode }, "CREATIVE_HTTP_MODE_INVALID");
       }
@@ -27296,31 +27706,37 @@ function createCreativeFetchHandler(rawConfig, source = process.cwd()) {
       if (input2.name !== void 0 && typeof input2.name !== "string") {
         throw new ValidationError("name \u5FC5\u987B\u662F\u5B57\u7B26\u4E32", void 0, "CREATIVE_HTTP_NAME_INVALID");
       }
+      if (input2.stream !== void 0 && typeof input2.stream !== "boolean") {
+        throw new ValidationError("stream \u5FC5\u987B\u662F\u5E03\u5C14\u503C", void 0, "CREATIVE_HTTP_STREAM_INVALID");
+      }
       const wsCwd = resolveWorkspaceDir(input2.workspacePath, source);
       const runsRoot = resolveInsideRoot(wsCwd, config2.runsDir, { label: "runsDir" });
-      const provider = config2.provider;
-      const allowReal = provider !== "mock" && config2.allowRealProviders === true;
-      const result = await runCreative({
-        briefMarkdown: input2.brief,
-        mode: input2.mode === "direct" ? "direct" : "creative",
-        ...typeof input2.name === "string" && input2.name.trim() !== "" ? { name: input2.name } : {},
-        runsRoot,
-        provider,
-        allowReal,
-        ...config2.model ? { model: config2.model } : {},
-        ...config2.baseUrl ? { baseUrl: config2.baseUrl } : {},
-        budgetPolicy: config2.budgetPolicy,
-        ...input2.aiReview === true ? { aiReview: true } : {},
-        ...typeof input2.reviewCriteria === "string" && input2.reviewCriteria.trim() !== "" ? { reviewCriteria: input2.reviewCriteria } : {},
-        ...request.signal ? { signal: request.signal } : {}
-      });
-      return jsonResponse(200, {
-        ok: true,
-        status: "complete",
-        runId: result.runId,
-        summary: creativeSummary(result, wsCwd),
-        data: creativeData(result, wsCwd)
-      });
+      const streaming = input2.stream === true;
+      const executeWith = async (execution2, signal) => {
+        const result = await runCreative({
+          briefMarkdown: brief,
+          mode: input2.mode === "direct" ? "direct" : "creative",
+          ...typeof input2.name === "string" && input2.name.trim() !== "" ? { name: input2.name } : {},
+          runsRoot,
+          ...modelOptionsFor(execution2, config2),
+          budgetPolicy: config2.budgetPolicy,
+          ...input2.aiReview === true ? { aiReview: true } : {},
+          ...typeof input2.reviewCriteria === "string" && input2.reviewCriteria.trim() !== "" ? { reviewCriteria: input2.reviewCriteria } : {},
+          ...signal ? { signal } : {}
+        });
+        return { ok: true, status: "complete", runId: result.runId, summary: creativeSummary(result, wsCwd), data: creativeData(result, wsCwd) };
+      };
+      if (streaming) {
+        return ndjsonResponse(async (emit, signal) => {
+          const execution2 = resolveExecution({ config: config2, ...hostCtx !== void 0 ? { hostCtx } : {}, provider: config2.provider, tracer: (event) => emit(event) });
+          emit({ type: "start", ...execution2.start });
+          const payload2 = await executeWith(execution2, signal);
+          emit({ type: "result", payload: payload2 });
+        }, request.signal);
+      }
+      const execution = resolveExecution({ config: config2, ...hostCtx !== void 0 ? { hostCtx } : {}, provider: config2.provider });
+      const payload = await executeWith(execution, request.signal);
+      return jsonResponse(200, payload);
     } catch (error62) {
       const result = errorResult(error62);
       const status = error62 instanceof PlanDivergenceError && !error62.code.startsWith("INTERNAL") ? 400 : 500;
@@ -27328,7 +27744,7 @@ function createCreativeFetchHandler(rawConfig, source = process.cwd()) {
     }
   };
 }
-function createCreativeReviewFetchHandler(rawConfig, source = process.cwd()) {
+function createCreativeReviewFetchHandler(rawConfig, source = process.cwd(), hostCtx) {
   const config2 = resolveConfig(rawConfig);
   return async (request) => {
     try {
@@ -27352,42 +27768,54 @@ function createCreativeReviewFetchHandler(rawConfig, source = process.cwd()) {
         throw new ValidationError("reviewCriteria \u5FC5\u987B\u662F\u5B57\u7B26\u4E32\uFF08\u6BCF\u884C\u4E00\u6761\u5BA1\u6838\u6807\u51C6\uFF09", void 0, "CREATIVE_HTTP_REVIEW_CRITERIA_INVALID");
       }
       assertReviewCriteriaLines(input2.reviewCriteria);
+      if (input2.stream !== void 0 && typeof input2.stream !== "boolean") {
+        throw new ValidationError("stream \u5FC5\u987B\u662F\u5E03\u5C14\u503C", void 0, "CREATIVE_HTTP_STREAM_INVALID");
+      }
       const wsCwd = resolveWorkspaceDir(input2.workspacePath, source);
       const runsRoot = resolveInsideRoot(wsCwd, config2.runsDir, { label: "runsDir" });
       const runDir = resolveInsideRoot(runsRoot, path10.join("creative", input2.runId), { label: "runId" });
       if (!fs8.existsSync(runDir)) throw new ValidationError("\u627E\u4E0D\u5230\u5BF9\u5E94\u7684 Creative/Direct \u8FD0\u884C", { runId: input2.runId }, "CREATIVE_HTTP_RUN_NOT_FOUND");
-      const provider = config2.provider;
-      const allowReal = provider !== "mock" && config2.allowRealProviders === true;
-      const result = await runCreativeReviewForExistingRun({
-        runDir,
-        provider,
-        allowReal,
-        ...config2.model ? { model: config2.model } : {},
-        ...config2.baseUrl ? { baseUrl: config2.baseUrl } : {},
-        budgetPolicy: config2.budgetPolicy,
-        ...typeof input2.reviewCriteria === "string" && input2.reviewCriteria.trim() !== "" ? { reviewCriteria: input2.reviewCriteria } : {},
-        ...request.signal ? { signal: request.signal } : {}
-      });
-      const review = result.review;
-      return jsonResponse(200, {
-        ok: true,
-        status: "complete",
-        runId: result.runId,
-        summary: `AI \u5BA1\u6838\u5B8C\u6210\uFF082 \u4F4D\u72EC\u7ACB AI \u76F2\u8BC4\uFF0C\u5408\u8BAE\u9996\u9009 ${review.topPick}\u300A${review.topPickTitle}\u300B\uFF0C${review.budget.requests} \u6B21\u8C03\u7528\uFF1B\u672A\u91CD\u65B0\u751F\u6210\u63D0\u6848\uFF09\u3002${result.realCalls ? "" : "\uFF08\u79BB\u7EBF Mock\uFF0C\u4EC5\u9A8C\u8BC1\u6D41\u7A0B\uFF0C\u4E0D\u4EE3\u8868\u771F\u5B9E\u8BC4\u5BA1\u6C34\u5E73\uFF09"}\u62A5\u544A\u5199\u5165 ${relDir(wsCwd, path10.join(runDir, "ai-review.md"))}\u3002`,
-        data: {
-          engine: "creative",
+      const streaming = input2.stream === true;
+      const executeWith = async (execution2, signal) => {
+        const result = await runCreativeReviewForExistingRun({
+          runDir,
+          ...modelOptionsFor(execution2, config2),
+          budgetPolicy: config2.budgetPolicy,
+          ...typeof input2.reviewCriteria === "string" && input2.reviewCriteria.trim() !== "" ? { reviewCriteria: input2.reviewCriteria } : {},
+          ...signal ? { signal } : {}
+        });
+        const review = result.review;
+        return {
+          ok: true,
+          status: "complete",
           runId: result.runId,
-          runDir: relDir(wsCwd, runDir),
-          workspacePath: wsCwd,
-          name: result.name,
-          provider: review.provider,
-          model: review.model,
-          realCalls: result.realCalls,
-          counts: { totalRequests: result.totalRequests, reviewers: review.reviewerCount, reviewRequests: review.budget.requests },
-          aiReview: aiReviewData(review, wsCwd, runDir),
-          artifacts: result.artifacts
-        }
-      });
+          summary: `AI \u5BA1\u6838\u5B8C\u6210\uFF082 \u4F4D\u72EC\u7ACB AI \u76F2\u8BC4\uFF0C\u5408\u8BAE\u9996\u9009 ${review.topPick}\u300A${review.topPickTitle}\u300B\uFF0C${review.budget.requests} \u6B21\u8C03\u7528\uFF1B\u672A\u91CD\u65B0\u751F\u6210\u63D0\u6848\uFF09\u3002${result.realCalls ? "" : "\uFF08\u79BB\u7EBF Mock\uFF0C\u4EC5\u9A8C\u8BC1\u6D41\u7A0B\uFF0C\u4E0D\u4EE3\u8868\u771F\u5B9E\u8BC4\u5BA1\u6C34\u5E73\uFF09"}\u62A5\u544A\u5199\u5165 ${relDir(wsCwd, path10.join(runDir, "ai-review.md"))}\u3002`,
+          data: {
+            engine: "creative",
+            runId: result.runId,
+            runDir: relDir(wsCwd, runDir),
+            workspacePath: wsCwd,
+            name: result.name,
+            provider: review.provider,
+            model: review.model,
+            realCalls: result.realCalls,
+            counts: { totalRequests: result.totalRequests, reviewers: review.reviewerCount, reviewRequests: review.budget.requests },
+            aiReview: aiReviewData(review, wsCwd, runDir),
+            artifacts: result.artifacts
+          }
+        };
+      };
+      if (streaming) {
+        return ndjsonResponse(async (emit, signal) => {
+          const execution2 = resolveExecution({ config: config2, ...hostCtx !== void 0 ? { hostCtx } : {}, provider: config2.provider, tracer: (event) => emit(event) });
+          emit({ type: "start", ...execution2.start });
+          const payload2 = await executeWith(execution2, signal);
+          emit({ type: "result", payload: payload2 });
+        }, request.signal);
+      }
+      const execution = resolveExecution({ config: config2, ...hostCtx !== void 0 ? { hostCtx } : {}, provider: config2.provider });
+      const payload = await executeWith(execution, request.signal);
+      return jsonResponse(200, payload);
     } catch (error62) {
       const result = errorResult(error62);
       const status = error62 instanceof PlanDivergenceError && !error62.code.startsWith("INTERNAL") ? 400 : 500;
@@ -27406,25 +27834,25 @@ function installGameDesignRoute(ctx, rawConfig) {
         path: "/api/plan-divergence/game",
         methods: ["POST"],
         requestBody: "buffered",
-        fetch: createGameDesignFetchHandler(rawConfig, workspaces)
+        fetch: createGameDesignFetchHandler(rawConfig, workspaces, ctx)
       });
       const disposeReview = registry2.register({
         path: "/api/plan-divergence/game/review",
         methods: ["POST"],
         requestBody: "buffered",
-        fetch: createGameDesignReviewFetchHandler(rawConfig, workspaces)
+        fetch: createGameDesignReviewFetchHandler(rawConfig, workspaces, ctx)
       });
       const disposeCreative = registry2.register({
         path: "/api/plan-divergence/creative",
         methods: ["POST"],
         requestBody: "buffered",
-        fetch: createCreativeFetchHandler(rawConfig, workspaces)
+        fetch: createCreativeFetchHandler(rawConfig, workspaces, ctx)
       });
       const disposeCreativeReview = registry2.register({
         path: "/api/plan-divergence/creative/review",
         methods: ["POST"],
         requestBody: "buffered",
-        fetch: createCreativeReviewFetchHandler(rawConfig, workspaces)
+        fetch: createCreativeReviewFetchHandler(rawConfig, workspaces, ctx)
       });
       const disposers = [disposeGeneration, disposeReview, disposeCreative, disposeCreativeReview];
       return () => {
@@ -27457,6 +27885,12 @@ function createPlanDivergenceTool(ctx, rawConfig) {
   const effectiveProvider = (args) => args.provider ?? config2.provider;
   const ensureRealAllowed = (args) => {
     const provider = effectiveProvider(args);
+    if (provider === "dsh") {
+      if (config2.provider !== "dsh" && !config2.allowRealProviders) {
+        throw new ValidationError("DSH \u6A21\u578B\u6865\u63A5\u672A\u83B7\u5BBF\u4E3B\u914D\u7F6E\u6388\u6743\uFF1A\u4EC5\u5F53\u63D2\u4EF6\u914D\u7F6E provider=dsh\uFF0C\u6216 allowRealProviders=true \u65F6\u624D\u5141\u8BB8\u4E34\u65F6\u4F7F\u7528 provider=dsh\u3002", { provider }, "REAL_CALLS_NOT_AUTHORIZED");
+      }
+      return;
+    }
     if (provider !== "mock" && !config2.allowRealProviders) {
       throw new ValidationError("\u771F\u5B9E\u6A21\u578B\u63D0\u4F9B\u65B9\u672A\u83B7\u5BBF\u4E3B\u914D\u7F6E\u6388\u6743\uFF1A\u63D2\u4EF6\u914D\u7F6E\u4E2D allowRealProviders=false\uFF1B\u9ED8\u8BA4\u53EA\u80FD\u4F7F\u7528\u79BB\u7EBF Mock\u3002\u8BF7\u7531\u4EBA\u5DE5\u5728 DSH \u63D2\u4EF6\u914D\u7F6E\u4E2D\u663E\u5F0F\u542F\u7528\u3002", { provider }, "REAL_CALLS_NOT_AUTHORIZED");
     }
@@ -27497,12 +27931,11 @@ function createPlanDivergenceTool(ctx, rawConfig) {
           ensureRealAllowed(args);
           const { cwd: wsCwd, runsRoot, runDir } = await workspace(cwd, runId);
           const provider = effectiveProvider(args);
-          const allowReal = provider !== "mock" && config2.allowRealProviders === true;
+          const execution = resolveExecution({ config: config2, hostCtx: ctx, agent: exec.agent, provider, modelOverride: args.model ?? config2.model });
           const result = await exploreRun(runDir, {
-            provider,
-            allowReal,
-            ...args.model || config2.model ? { model: args.model ?? config2.model } : {},
-            ...config2.baseUrl ? { baseUrl: config2.baseUrl } : {},
+            provider: execution.client ? "mock" : provider,
+            allowReal: execution.allowReal,
+            ...modelOptionsFor(execution, config2),
             ...args.seed !== void 0 ? { seed: Math.trunc(args.seed) } : {},
             ...args.force ? { force: true } : {},
             runsRoot
@@ -27532,12 +27965,11 @@ function createPlanDivergenceTool(ctx, rawConfig) {
           ensureRealAllowed(args);
           const { cwd: wsCwd, runsRoot, runDir } = await workspace(cwd, runId);
           const provider = effectiveProvider(args);
-          const allowReal = provider !== "mock" && config2.allowRealProviders === true;
+          const execution = resolveExecution({ config: config2, hostCtx: ctx, agent: exec.agent, provider, modelOverride: args.model ?? config2.model });
           const result = await reviewRun(runDir, {
-            provider,
-            allowReal,
-            ...args.model || config2.model ? { model: args.model ?? config2.model } : {},
-            ...config2.baseUrl ? { baseUrl: config2.baseUrl } : {},
+            provider: execution.client ? "mock" : provider,
+            allowReal: execution.allowReal,
+            ...modelOptionsFor(execution, config2),
             ...args.seed !== void 0 ? { seed: Math.trunc(args.seed) } : {},
             ...args.withFeedback ? { withFeedback: true } : {},
             ...args.fullReview ? { fullReview: true } : {},
@@ -27575,17 +28007,14 @@ function createPlanDivergenceTool(ctx, rawConfig) {
           ensureRealAllowed(args);
           const { cwd: wsCwd, runsRoot } = await workspace(cwd);
           const provider = effectiveProvider(args);
-          const allowReal = provider !== "mock" && config2.allowRealProviders === true;
+          const execution = resolveExecution({ config: config2, hostCtx: ctx, agent: exec.agent, provider, modelOverride: args.model ?? config2.model });
           if (args.mode === "game") {
             const result2 = await runGameDesign({
               briefMarkdown: args.brief,
               ...args.material && args.material.trim() !== "" ? { material: args.material } : {},
               ...args.name ? { name: args.name } : {},
               runsRoot,
-              provider,
-              allowReal,
-              ...args.model || config2.model ? { model: args.model ?? config2.model } : {},
-              ...config2.baseUrl ? { baseUrl: config2.baseUrl } : {},
+              ...modelOptionsFor(execution, config2),
               ...args.seed !== void 0 ? { seed: Math.trunc(args.seed) } : {},
               ...args.aiReview === true ? { aiReview: true } : {},
               ...args.reviewCriteria && args.reviewCriteria.trim() !== "" ? { reviewCriteria: args.reviewCriteria } : {},
@@ -27605,10 +28034,7 @@ function createPlanDivergenceTool(ctx, rawConfig) {
             ...args.material && args.material.trim() !== "" ? { material: args.material } : {},
             ...args.name ? { name: args.name } : {},
             runsRoot,
-            provider,
-            allowReal,
-            ...args.model || config2.model ? { model: args.model ?? config2.model } : {},
-            ...config2.baseUrl ? { baseUrl: config2.baseUrl } : {},
+            ...modelOptionsFor(execution, config2),
             ...args.seed !== void 0 ? { seed: Math.trunc(args.seed) } : {},
             ...args.aiReview === true ? { aiReview: true } : {},
             ...args.reviewCriteria && args.reviewCriteria.trim() !== "" ? { reviewCriteria: args.reviewCriteria } : {},
@@ -27798,7 +28224,7 @@ ${truncated ? `${json2.slice(0, limit)}
   };
   return {
     name: "plan_divergence",
-    description: "\u89C4\u5212\u53D1\u6563\u5F15\u64CE\uFF08PlanDivergence\uFF09\uFF1A\u5728\u5236\u5B9A\u6216\u4FEE\u6539\u8BA1\u5212\u524D\uFF0C\u5148\u51BB\u7ED3\u9879\u76EE\u4E8B\u5B9E\u4E0E\u7EA6\u675F\uFF0C\u7528\u4E09\u79CD\u72EC\u7ACB\u89C6\u89D2\u53D1\u6563\u5019\u9009\uFF0C\u72EC\u7ACB\u8BC4\u5BA1\u5E76\u7ED9\u51FA 0\u20133 \u6761\u5DEE\u5F02\u5316\u63A8\u8350\uFF0C\u518D\u53EA\u4E3A\u4EBA\u7C7B\u9009\u5B9A\u7684\u5019\u9009\u751F\u6210\u4EC5\u8FFD\u52A0\u7684\u5EFA\u8BAE\u8BA1\u5212\u4E0E Diff\uFF1B\u53E6\u63D0\u4F9B Creative Mode\uFF08action=creative\uFF0C\u9ED8\u8BA4\u56DB\u9636\u6BB5\uFF1A\u9776\u5FC3\u9003\u9038\u91C7\u79CD\u2192\u8DE8\u89C6\u89D2\u5F3A\u5236\u6742\u4EA4\u2192\u73B0\u5B9E\u6469\u64E6/\u51B7\u6F20\u884C\u52A8\u8005\u5BA1\u7A3F\u2192\u5355\u70B9\u4FEE\u8865\u6210\u54C1\uFF09\u3001Direct Mode\uFF08action=creative + mode=direct\uFF1A\u5F3A\u5355\u6B21\u76F4\u51FA\uFF0C\u4E00\u6B21\u8C03\u7528\u4EA7\u51FA 2\u20134 \u6761\u6210\u54C1\uFF09\u4E0E\u6E38\u620F\u73A9\u6CD5\u8BBE\u8BA1\u53CC\u8F68\u6A21\u5F0F\uFF08action=creative + mode=game\uFF1A\u540C\u4E00\u7B80\u62A5\u540C\u65F6\u8DD1 Direct \u4E0E Creative\uFF0C\u628A\u4E24\u5957\u73A9\u6CD5\u63D0\u6848\u5E76\u5217\u5199\u5165 game-proposals.md \u4F9B\u4EBA\u6311\u9009\uFF1B\u53EF\u9009 aiReview=true \u5F00\u542F\u300CAI\u5BA1\u6838\u300D\uFF0C\u7531 2 \u4F4D\u72EC\u7ACB\u76F2\u8BC4 AI \u989D\u5916 2 \u6B21\u8C03\u7528\u6253\u5206\u4E0E\u6392\u5E8F\uFF09\uFF0C\u53EA\u4EA7\u51FA\u521B\u610F\u63D0\u6848\uFF0C\u4E0D\u6539\u8BA1\u5212\u3002\u7528 action \u9009\u62E9\u64CD\u4F5C\uFF1Acontext\u2192explore\u2192\uFF08\u7531\u4EBA\u786E\u8BA4\u4E0A\u4E0B\u6587\uFF09\u2192review\u2192creative\uFF08\u53EF\u9009\u521B\u610F\u5206\u652F\uFF09\u6216 delta\uFF08\u7531\u4EBA\u9009\u62E9\u5019\u9009\uFF09\uFF1Bfeedback \u8BB0\u5F55\u4EBA\u5DE5\u9A8C\u8BC1\u7ED3\u679C\uFF0Cstatus/results \u67E5\u770B\u72B6\u6001\u4E0E\u4EA7\u7269\u3002\u672C\u5DE5\u5177\u9ED8\u8BA4\u79BB\u7EBF Mock\uFF1B\u4E0D\u786E\u8BA4\u4E0A\u4E0B\u6587\u3001\u4E0D\u5199\u6B63\u5F0F\u8BA1\u5212\u3001\u4E0D\u7B7E\u53D1\u6279\u51C6\uFF1B\u771F\u5B9E\u6A21\u578B\u8C03\u7528\u9700\u5BBF\u4E3B\u663E\u5F0F\u6388\u6743\u3002",
+    description: "\u89C4\u5212\u53D1\u6563\u5F15\u64CE\uFF08PlanDivergence\uFF09\uFF1A\u5728\u5236\u5B9A\u6216\u4FEE\u6539\u8BA1\u5212\u524D\uFF0C\u5148\u51BB\u7ED3\u9879\u76EE\u4E8B\u5B9E\u4E0E\u7EA6\u675F\uFF0C\u7528\u4E09\u79CD\u72EC\u7ACB\u89C6\u89D2\u53D1\u6563\u5019\u9009\uFF0C\u72EC\u7ACB\u8BC4\u5BA1\u5E76\u7ED9\u51FA 0\u20133 \u6761\u5DEE\u5F02\u5316\u63A8\u8350\uFF0C\u518D\u53EA\u4E3A\u4EBA\u7C7B\u9009\u5B9A\u7684\u5019\u9009\u751F\u6210\u4EC5\u8FFD\u52A0\u7684\u5EFA\u8BAE\u8BA1\u5212\u4E0E Diff\uFF1B\u53E6\u63D0\u4F9B Creative Mode\uFF08action=creative\uFF0C\u9ED8\u8BA4\u56DB\u9636\u6BB5\uFF1A\u9776\u5FC3\u9003\u9038\u91C7\u79CD\u2192\u8DE8\u89C6\u89D2\u5F3A\u5236\u6742\u4EA4\u2192\u73B0\u5B9E\u6469\u64E6/\u51B7\u6F20\u884C\u52A8\u8005\u5BA1\u7A3F\u2192\u5355\u70B9\u4FEE\u8865\u6210\u54C1\uFF09\u3001Direct Mode\uFF08action=creative + mode=direct\uFF1A\u5F3A\u5355\u6B21\u76F4\u51FA\uFF0C\u4E00\u6B21\u8C03\u7528\u4EA7\u51FA 2\u20134 \u6761\u6210\u54C1\uFF09\u4E0E\u6E38\u620F\u73A9\u6CD5\u8BBE\u8BA1\u53CC\u8F68\u6A21\u5F0F\uFF08action=creative + mode=game\uFF1A\u540C\u4E00\u7B80\u62A5\u540C\u65F6\u8DD1 Direct \u4E0E Creative\uFF0C\u628A\u4E24\u5957\u73A9\u6CD5\u63D0\u6848\u5E76\u5217\u5199\u5165 game-proposals.md \u4F9B\u4EBA\u6311\u9009\uFF1B\u53EF\u9009 aiReview=true \u5F00\u542F\u300CAI\u5BA1\u6838\u300D\uFF0C\u7531 2 \u4F4D\u72EC\u7ACB\u76F2\u8BC4 AI \u989D\u5916 2 \u6B21\u8C03\u7528\u6253\u5206\u4E0E\u6392\u5E8F\uFF09\uFF0C\u53EA\u4EA7\u51FA\u521B\u610F\u63D0\u6848\uFF0C\u4E0D\u6539\u8BA1\u5212\u3002\u7528 action \u9009\u62E9\u64CD\u4F5C\uFF1Acontext\u2192explore\u2192\uFF08\u7531\u4EBA\u786E\u8BA4\u4E0A\u4E0B\u6587\uFF09\u2192review\u2192creative\uFF08\u53EF\u9009\u521B\u610F\u5206\u652F\uFF09\u6216 delta\uFF08\u7531\u4EBA\u9009\u62E9\u5019\u9009\uFF09\uFF1Bfeedback \u8BB0\u5F55\u4EBA\u5DE5\u9A8C\u8BC1\u7ED3\u679C\uFF0Cstatus/results \u67E5\u770B\u72B6\u6001\u4E0E\u4EA7\u7269\u3002provider=dsh \u65F6\u6A21\u578B\u8BF7\u6C42\u7ECF\u7531 DSH \u5BBF\u4E3B LLM \u670D\u52A1\uFF08ctx.llm\uFF09\u8DEF\u7531\uFF0C\u8DDF\u968F DSH \u5F53\u524D\u6A21\u578B/\u8D26\u53F7\uFF1B\u63D2\u4EF6 bundle \u9ED8\u8BA4 provider=dsh\uFF0C\u975E DSH \u73AF\u5883\u6216\u663E\u5F0F\u6307\u5B9A mock \u65F6\u4F7F\u7528\u79BB\u7EBF Mock\uFF1B\u5916\u90E8\u63D0\u4F9B\u65B9\u4ECD\u9700\u5BBF\u4E3B\u663E\u5F0F\u6388\u6743\u3002\u4E0D\u786E\u8BA4\u4E0A\u4E0B\u6587\u3001\u4E0D\u5199\u6B63\u5F0F\u8BA1\u5212\u3001\u4E0D\u7B7E\u53D1\u6279\u51C6\u3002",
     parameters: PARAMETERS_SCHEMA,
     output: { schema: OUTPUT_SCHEMA, render },
     isConcurrencySafe: (args) => {

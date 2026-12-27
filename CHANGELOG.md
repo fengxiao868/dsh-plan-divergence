@@ -2,6 +2,19 @@
 
 本项目遵循语义化版本（`MAJOR.MINOR.PATCH`）。
 
+## [0.1.1] - 2026-12-27
+
+### 新增
+
+- **DSH 模型桥接**：DSH 插件默认 `provider: dsh`，模型请求经宿主 `ctx.llm` 路由并跟随 DSH 当前选定的模型与凭据，无需另配 API key，也不自行发起外部 HTTP 请求；工具调用优先使用当前 Agent 的模型选择，侧边栏使用 DSH 默认模型选择，每次运行固定同一路由。宿主缺少 LLM 服务或模型选择时明确报错（`DSH_LLM_UNAVAILABLE` / `DSH_MODEL_NOT_CONFIGURED`），不会静默回落 Mock。
+- **实时请求进度**：侧边栏生成与追加审核支持可选 NDJSON 进度流（`stream: true`），实时显示 DSH 运行路由、每次请求的阶段、进行中/完成/失败、耗时与 token 用量；不传 `stream` 时保持单一 JSON 响应。
+- **配置与兼容性**：bundle 默认 `maxOutputTokensPerRequest: 16384`，避免推理与较长 JSON 输出被截断；CLI/SDK 仍默认离线 Mock，独立外部提供方仍需显式授权（`allowRealProviders` / `--authorize-real`）。新增 `src/dsh-plugin/dsh-bridge.ts` 与 `tests/dsh-bridge.test.ts`。
+
+### 验证
+
+- 14 个测试文件、154 项测试全部通过；`npm run verify`（类型检查、覆盖率、构建、分发校验）通过；新增 DSH 桥接与实时流契约测试使用 fake DSH host。
+- 已在 DSH `0.3.0-rc.5` 中通过当前模型完成一次 Direct Mode 调用联调；不代表模型质量或正式评测结论。
+
 ## [0.1.0] - 2026-12-26
 
 首个公开版本。

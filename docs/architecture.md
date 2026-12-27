@@ -172,6 +172,7 @@ PlanDivergence 将「发散更多计划可能」与「不越权改变正式计�
 - `MockLLMClient`：完全离线、确定性（种子/输入影响 hash 型 providerRequestId，返回固定结构候选/评审/评测输出）；用量标记 `estimated`；不声明为真实能力证据。
 - `OpenAICompatibleClient`：校验 baseUrl（仅 http/https、无内嵌凭据）；POST `{baseUrl}/chat/completions`，Bearer 鉴权；请求体仅含被支持参数（温度、seed、response_format）；解析 content 字符串/块数组；错误分类 `HTTP_<status>`（408/409/429/≥500 可重试）、`INVALID_JSON_RESPONSE`、`EMPTY_CHOICES`、`MODEL_REFUSAL`、`EMPTY_CONTENT`、`NETWORK_ERROR`（可重试）、`CANCELLED`、`SECRET_DETECTED`（不重试）；错误消息不包含上游返回的可能含密钥的 body 原文。
 - `AnthropicClient`：默认 `https://api.anthropic.com`；POST `/v1/messages`，`x-api-key`、`anthropic-version: 2023-06-01`；只发支持参数，不发 seed/response_format；解析 `content[].text`，usage 求和 input+output。
+- `dsh-plugin/dsh-bridge.ts`（DSH 宿主专用，不进入独立 CLI 的 `buildClient`）：把 `LLMClient` 请求转为宿主 `ctx.llm.prepareCall` / `stream`；解析工具调用时的 `agent.model.current()` 或侧边栏的 `agentDefaultModel.currentSelection()`，每次运行固定 provider/model；通过 `prepareCall` 选择该模型支持的最低推理档位（与 DSH 会话标题一致），不传 temperature/seed/response_format；把 DSH 的 text-delta/block-end/usage/finish/error/abort 转成统一 `LLMResponse`，并发出 route/request-start/request-end trace 供 NDJSON 进度流使用。宿主缺服务、缺模型时以 `DSH_LLM_UNAVAILABLE` / `DSH_MODEL_NOT_CONFIGURED` 失败，不静默回落 Mock。
 - `factory.ts`：`mock` / `configured`（读 `PLAN_DIVERGENCE_PROVIDER`）/ `openai-compatible` / `anthropic`；真实提供方未授权 → `AuthorizationError REAL_CALLS_NOT_AUTHORIZED`；缺凭据 `MISSING_CREDENTIAL`；缺模型 `MODEL_REQUIRED`；`parsePricing` 读取环境变量价格表（非法/负数/部分缺失 → null）；`parseModelJson` 严格 JSON 或单个围栏块。
 - `BudgetManager`：在发送前预留最大估算（输入估算 = ASCII/4 向上 + 非 ASCII 字符数 + 模板开销 4；输出取请求上限），强制请求数、单请求输出上限、总 token、严格美元上限（policy 或 client 价格表；无价格表 → `COST_UNPRICEABLE`）；并发信号量；`callModel` 注入超时/调用方取消、处理异常为 `PROVIDER_EXCEPTION`（可重试）、按 `maxRetries` 重试（重试与修复都计入预算），结算时未知用量按预留保守记账并置 `allUsageKnown=false`；`costStatus` 为 `not_configured`/`estimated`/`partial`/`unavailable`。
 
@@ -187,12 +188,13 @@ PlanDivergence 将「发散更多计划可能」与「不越权改变正式计�
 - `exportRunDiagnostics`：输出脱敏后的 manifest、status、各产物内容、反馈、审计条目（`plan-divergence-run-export/v1`），并受 `maxExportBytes` 限制。
 - 写锁：除只读 status/results 外，写阶段在参数校验后获取运行锁；锁竞争报 `RUN_LOCKED`。
 
-### 4.12 DSH 插件（`dsh-plugin/index.ts`）
+### 4.12 DSH 插件（`dsh-plugin/index.ts`, `dsh-plugin/dsh-bridge.ts`）
 
 - host-only 插件：`name='plan-divergence'`、`inject=['tools','workingDirectory']`；`apply(ctx, config)` 内 `ctx.effect(() => ctx.tools.register(tool))`。
 - 工具 `plan_divergence`：参数使用 DSH 支持的 JSON Schema 子集；输出 schema `{ok,status,summary,runId?,data}`；`execute` 通过 `workingDirectory.ensure(exec.agent, exec.signal)` 获取工作区，运行根为工作区下 `runsDir`；runId 只允许安全字符；只读动作标记并发安全；`output.render` 文本化并限制 24000 字符（截断提示）。
-- 配置解析校验 provider、`allowRealProviders`、`runsDir` 相对路径、整数预算/并发/超时；默认 Mock；真实提供方需要配置允许且具凭据（工具参数可不带 `authorize`）。
-- 真实模型路径经同一预算/密钥扫描/适配器；错误统一结构化为 `CODE: message`，不泄露内部堆栈。
+- 配置解析校验 provider（`dsh` / `mock` / `configured` / `openai-compatible` / `anthropic`）、`allowRealProviders`、`runsDir` 相对路径、整数预算/并发/超时；bundle 默认 `provider: dsh`、`maxOutputTokensPerRequest: 16384`，核心未配置时仍默认 Mock；独立外部提供方需要配置允许且具凭据（工具参数可不带 `authorize`）；`provider: dsh` 复用宿主已授权的模型路由，不要求外部凭据，若从 mock 配置临时覆盖为 dsh 则仍要求 `allowRealProviders: true`。
+- 真实模型路径经同一预算/密钥扫描/适配器；DSH 路径经 `ctx.llm` 并保留预算、超时、重试与取消语义；错误统一结构化为 `CODE: message`，不泄露内部堆栈。
+- 侧边栏生成/审核 HTTP 路由经过同一 `resolveExecution`：`provider=dsh` 时注入绑定 DSH 路由的 `DshLlmClient`，其余提供方保持原逻辑；支持可选 `stream: true` 返回 NDJSON `start` / `request-start` / `request-end` / `result` / `error` 事件（`ndjsonResponse` 把请求取消传播到模型流），不传时仍返回单一 JSON。
 - 构建脚本 `scripts/build-plugin.mjs` 用 esbuild 打出单文件 ESM，并静态断言 bundle 不含 `requestAndApplyPlanDelta`、`createApprovalAuthority`、`inspectApplyBundle`、`MemoryApprovalStore` 等可信应用符号。
 
 ### 4.13 可信应用（`trusted-apply/index.ts`）

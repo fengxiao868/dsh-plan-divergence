@@ -2,6 +2,7 @@
     - id: plan-divergence
       name: dsh-plan-divergence
       config:
-        provider: mock
+        provider: dsh
         allowRealProviders: false
+        maxOutputTokensPerRequest: 16384
         runsDir: .plan-divergence/runs

@@ -226,6 +226,19 @@ window.__ModuleLoader__.load({
         progressCreative: 'Creative Mode：四阶段协议（4 次调用）',
         progressCreativeFour: 'Creative Mode：采种 → 碰撞杂交 → 现实审稿 → 成品（4 次调用）',
         progressReview: 'AI审核：2 位独立盲评员（2 次调用）',
+        progressRouteDsh: 'DSH 模型桥接 · {provider} / {model}',
+        progressRoute: '当前模型路由 · {provider} / {model}',
+        progressWaiting: '正在解析模型路由…',
+        progressNoteDsh: '模型请求经 DSH 宿主 LLM 服务路由，使用你在 DSH 中选定的模型与凭据；下面的实际请求状态会实时更新。',
+        progressRunningRequest: '进行中…',
+        progressRequestDone: '{ms} ms · {tokens} tokens',
+        progressRequestFailed: '失败：{msg}',
+        stageDirect: 'Direct 强直出',
+        stageSeed: 'Creative 1/4 · 采种',
+        stageHybrid: 'Creative 2/4 · 杂交',
+        stageCritique: 'Creative 3/4 · 现实审稿',
+        stageFinalize: 'Creative 4/4 · 成品修补',
+        stageReview: 'AI 审核 · 盲评',
         progressIndeterminate: '请保持本面板打开：离开或切换侧栏入口会取消本次生成。时间取决于提供方；无审核时约 5 次调用，开启审核时约 7 次。',
         progressIndeterminateGeneric: '请保持本面板打开：离开或切换侧栏入口会取消本次生成。时间取决于提供方；实际调用次数以运行结果为准。',
         elapsed: '已用 {s} 秒',
@@ -415,6 +428,19 @@ window.__ModuleLoader__.load({
         progressCreative: 'Creative Mode: four-stage protocol (4 calls)',
         progressCreativeFour: 'Creative Mode: seed → collide & hybridize → reality critique → finalists (4 calls)',
         progressReview: 'AI review: 2 independent blind reviewers (2 calls)',
+        progressRouteDsh: 'DSH model bridge · {provider} / {model}',
+        progressRoute: 'Current model route · {provider} / {model}',
+        progressWaiting: 'Resolving model route…',
+        progressNoteDsh: 'Model requests are routed through the DSH host LLM service using the model and credentials you selected in DSH; live request states update below.',
+        progressRunningRequest: 'running…',
+        progressRequestDone: '{ms} ms · {tokens} tokens',
+        progressRequestFailed: 'failed: {msg}',
+        stageDirect: 'Direct single-shot',
+        stageSeed: 'Creative 1/4 · seeding',
+        stageHybrid: 'Creative 2/4 · hybridizing',
+        stageCritique: 'Creative 3/4 · reality critique',
+        stageFinalize: 'Creative 4/4 · final polish',
+        stageReview: 'AI review · blind scoring',
         progressIndeterminate: 'Keep this panel open: leaving or switching sidebar entries cancels this run. Timing depends on the provider; about 5 calls without AI review, 7 with it.',
         progressIndeterminateGeneric: 'Keep this panel open: leaving or switching sidebar entries cancels this run. Timing depends on the provider; the final result shows the actual call count.',
         elapsed: '{s}s elapsed',
@@ -608,6 +634,12 @@ window.__ModuleLoader__.load({
       '.pd-progress-list{display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--dsw-alias-label-secondary);margin-bottom:6px;}',
       '.pd-progress-item::before{content:"→ ";color:var(--dsw-alias-label-tertiary);}',
       '.pd-progress-foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--dsw-alias-label-tertiary);}',
+      '.pd-live{margin-top:8px;padding-top:8px;border-top:1px dashed var(--dsw-alias-border-l1);}',
+      '.pd-live-route{margin:0 0 3px;font-size:12.5px;font-weight:600;color:var(--dsw-alias-label-secondary);}',
+      '.pd-live-list{display:flex;flex-direction:column;gap:3px;margin-top:5px;font-size:12.5px;color:var(--dsw-alias-label-secondary);}',
+      '.pd-live-row{display:flex;gap:10px;justify-content:space-between;align-items:baseline;}',
+      '.pd-live-task{min-width:0;overflow-wrap:anywhere;}',
+      '.pd-live-detail{flex-shrink:0;font-variant-numeric:tabular-nums;color:var(--dsw-alias-label-tertiary);}',
       '.pd-error{margin-top:16px;padding:12px 14px;border:1px solid var(--dsw-alias-state-error-primary);border-radius:10px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-state-error-primary);}',
       '.pd-error strong{display:block;font-weight:650;margin-bottom:3px;}',
       '.pd-error p{margin:0;font-size:13px;white-space:pre-wrap;word-break:break-word;}',
@@ -736,6 +768,101 @@ window.__ModuleLoader__.load({
       if (/GAME_HTTP_BRIEF_REQUIRED|CREATIVE_HTTP_BRIEF_REQUIRED/.test(message)) return t('emptyBrief')
       const stripped = message.replace(/^(?:GAME|CREATIVE)_[A-Z0-9_]+:\s*/, '')
       return stripped || message
+    }
+
+    function modelTaskLabel(task, t) {
+      switch (String(task || '')) {
+        case 'creative:direct': return t('stageDirect')
+        case 'creative:seed': return t('stageSeed')
+        case 'creative:hybrid': return t('stageHybrid')
+        case 'creative:critique': return t('stageCritique')
+        case 'creative:finalize': return t('stageFinalize')
+        case 'creative:game_review': return t('stageReview')
+        default: return String(task || t('progressTitle'))
+      }
+    }
+
+    async function readNdjsonResponse(response, onEvent) {
+      if (!response.ok) {
+        let raw = ''
+        try { raw = await response.text() } catch { raw = '' }
+        let payload = null
+        try { payload = raw ? JSON.parse(raw) : null } catch { payload = null }
+        const message = (payload && (payload.summary || (payload.data && payload.data.error && payload.data.error.message))) || raw || ('HTTP ' + response.status)
+        throw new Error(message)
+      }
+      if (!response.body || typeof response.body.getReader !== 'function') {
+        const raw = await response.text()
+        const payload = raw ? JSON.parse(raw) : null
+        return payload && payload.type === 'result' ? payload.payload : payload
+      }
+      const reader = response.body.getReader()
+      const decoder = new TextDecoder()
+      let buffer = ''
+      let resultPayload = null
+      let streamError = null
+      const handleLine = (line) => {
+        const trimmed = line.trim()
+        if (!trimmed) return
+        let event
+        try { event = JSON.parse(trimmed) } catch { throw new Error('模型请求流返回了无法解析的数据。') }
+        if (!event || typeof event !== 'object') return
+        if (event.type === 'result') {
+          resultPayload = event.payload !== undefined ? event.payload : event
+          return
+        }
+        if (event.type === 'error') {
+          const msg = event.summary || (event.data && event.data.error && event.data.error.message) || '模型请求未完成'
+          streamError = new Error(msg)
+          return
+        }
+        onEvent(event)
+      }
+      for (;;) {
+        const chunk = await reader.read()
+        if (chunk.done) break
+        buffer += decoder.decode(chunk.value, { stream: true })
+        let newline = buffer.indexOf('\n')
+        while (newline >= 0) {
+          handleLine(buffer.slice(0, newline))
+          buffer = buffer.slice(newline + 1)
+          newline = buffer.indexOf('\n')
+        }
+      }
+      buffer += decoder.decode()
+      if (buffer.trim()) handleLine(buffer)
+      if (streamError) throw streamError
+      return resultPayload
+    }
+
+    function LiveProgress(props) {
+      const t = props.t
+      const route = props.route
+      const events = Array.isArray(props.events) ? props.events : []
+      const routeText = route
+        ? (route.via === 'dsh'
+            ? t('progressRouteDsh', { provider: route.upstreamProvider || route.provider || '—', model: route.upstreamModel || route.model || '—' })
+            : t('progressRoute', { provider: route.provider || '—', model: route.model || '—' }))
+        : t('progressWaiting')
+      return h('div', { className: 'pd-live' },
+        h('p', { className: 'pd-live-route' }, routeText),
+        route && route.via === 'dsh' ? h('p', { className: 'pd-hint', style: { margin: '0' } }, t('progressNoteDsh')) : null,
+        events.length > 0
+          ? h('div', { className: 'pd-live-list', role: 'status', 'aria-live': 'polite' }, events.slice(-8).map((ev, i) => {
+              const usage = ev.usage || {}
+              let tokens = null
+              if (typeof usage.totalTokens === 'number') tokens = usage.totalTokens
+              else if (typeof usage.inputTokens === 'number' || typeof usage.outputTokens === 'number') tokens = (usage.inputTokens || 0) + (usage.outputTokens || 0)
+              let detail = ''
+              if (ev.state === 'running') detail = t('progressRunningRequest')
+              else if (ev.state === 'failed') detail = t('progressRequestFailed', { msg: String((ev.error && (ev.error.message || ev.error.code)) || 'error').slice(0, 120) })
+              else detail = t('progressRequestDone', { ms: typeof ev.latencyMs === 'number' ? ev.latencyMs : '—', tokens: tokens === null ? '—' : tokens })
+              const key = ev.key || ((ev.requestId || '') + ':' + (ev.sequence === undefined ? i : ev.sequence))
+              return h('div', { className: 'pd-live-row', key },
+                h('span', { className: 'pd-live-task' }, '#' + (ev.sequence === undefined ? i + 1 : ev.sequence) + ' · ' + modelTaskLabel(ev.task, t)),
+                h('span', { className: 'pd-live-detail' }, detail))
+            }))
+          : null)
     }
 
     function willingnessLabel(value, t) {
@@ -957,6 +1084,7 @@ window.__ModuleLoader__.load({
       const reviewErrorText = props.reviewError
         ? props.reviewError
         : (data.reviewError ? t('reviewFailedInline', { msg: data.reviewError.message || data.reviewError.code }) : null)
+      const providerText = data.provider === 'dsh' ? 'DSH' : (data.provider || '—')
       const reviewBanner = !review ? h('div', { className: 'pd-review-banner' },
         h('div', { className: 'pd-review-kicker' }, t('reviewOptionalTitle')),
         h('p', { className: 'pd-review-note' }, t('reviewOptionalHint')),
@@ -964,9 +1092,10 @@ window.__ModuleLoader__.load({
           h('strong', null, t('reviewFailedTitle')),
           h('p', null, reviewErrorText)) : null,
         props.reviewBusy ? h('div', { style: { marginTop: '10px' } },
-          h('div', { className: 'pd-progressbar', role: 'progressbar', 'aria-label': t('tabsReview'), 'aria-valuetext': t('reviewRunning') }, h('span', null)),
-          h('p', { className: 'pd-hint', style: { marginBottom: '8px' } }, t('reviewRunning')),
-          h('div', { className: 'pd-review-actions' },
+            h('div', { className: 'pd-progressbar', role: 'progressbar', 'aria-label': t('tabsReview'), 'aria-valuetext': t('reviewRunning') }, h('span', null)),
+            h('p', { className: 'pd-hint', style: { marginBottom: '8px' } }, t('reviewRunning')),
+            h(LiveProgress, { t, route: props.liveRoute, events: props.liveEvents }),
+            h('div', { className: 'pd-review-actions' },
             h('button', { type: 'button', className: 'pd-btn pd-btn-small', onClick: props.onCancelReview }, t('cancelReview'))))
           : h('div', { className: 'pd-review-actions' },
               h('button', { type: 'button', className: 'pd-btn pd-btn-primary', onClick: props.onRunReview, disabled: Boolean(props.busy) || !canReview }, t('runReview')),
@@ -978,7 +1107,7 @@ window.__ModuleLoader__.load({
             h('span', { className: 'pd-badge' }, badgeMode),
             h('span', { className: 'pd-badge' + (data.realCalls ? ' is-accent' : '') }, data.realCalls ? t('realBadge') : t('mockBadge')),
             review ? h('span', { className: 'pd-badge is-accent' }, t('badgeWithReview')) : null),
-          h('p', { className: 'pd-hint' }, t('resultMeta', { provider: data.provider || '—', model: data.model || '—', requests, runId: data.runId || payload.runId || '—' }))),
+          h('p', { className: 'pd-hint' }, t('resultMeta', { provider: providerText, model: data.model || '—', requests, runId: data.runId || payload.runId || '—' }))),
         data.realCalls ? null : h('div', { className: 'pd-mock', role: 'note' }, t('mockWarning')),
         review ? h('div', { className: 'pd-tabs', role: 'group', 'aria-label': t('tabsAria') },
           h('button', { type: 'button', 'aria-pressed': tab === 'proposals', className: 'pd-tab' + (tab === 'proposals' ? ' is-active' : ''), onClick: () => onTabChange('proposals') }, proposalsLabel),
@@ -1034,6 +1163,8 @@ window.__ModuleLoader__.load({
       const [tab, setTab] = useState('proposals')
       const [reviewBusy, setReviewBusy] = useState(false)
       const [reviewError, setReviewError] = useState(null)
+      const [liveRoute, setLiveRoute] = useState(null)
+      const [liveEvents, setLiveEvents] = useState([])
       const abortRef = useRef(null)
       const reviewAbortRef = useRef(null)
       const seqRef = useRef(0)
@@ -1093,6 +1224,67 @@ window.__ModuleLoader__.load({
         setTab('proposals')
       }
 
+      function applyLiveEvent(event) {
+        if (!event || typeof event !== 'object') return
+        if (event.type === 'start') {
+          setLiveRoute(event)
+          return
+        }
+        if (event.type === 'request-start') {
+          setLiveEvents((prev) => [...prev, {
+            key: String(event.requestId || '') + ':' + String(event.sequence === undefined ? prev.length : event.sequence),
+            requestId: event.requestId,
+            sequence: event.sequence,
+            task: event.task,
+            provider: event.provider,
+            model: event.model,
+            state: 'running',
+          }])
+          return
+        }
+        if (event.type === 'request-end') {
+          setLiveEvents((prev) => {
+            const index = prev.findIndex((item) => item.requestId === event.requestId && item.sequence === event.sequence)
+            const merged = {
+              ...(index >= 0 ? prev[index] : {
+                key: String(event.requestId || '') + ':' + String(event.sequence),
+                requestId: event.requestId,
+                sequence: event.sequence,
+                task: event.task,
+                provider: event.provider,
+                model: event.model,
+              }),
+              state: event.status === 'ok' ? 'done' : 'failed',
+              latencyMs: event.latencyMs,
+              usage: event.usage || null,
+              error: event.error || null,
+            }
+            if (index < 0) return [...prev, merged]
+            return prev.map((item, i) => (i === index ? merged : item))
+          })
+        }
+      }
+
+      async function readResponsePayload(response) {
+        const contentType = response.headers.get('content-type') || ''
+        if (contentType.includes('ndjson')) {
+          return await readNdjsonResponse(response, applyLiveEvent)
+        }
+        let payload = null
+        let raw = ''
+        try {
+          raw = await response.text()
+          payload = raw ? JSON.parse(raw) : null
+        } catch {
+          payload = null
+        }
+        if (!response.ok || !payload || payload.ok !== true) {
+          const message = (payload && (payload.summary || (payload.data && payload.data.error && payload.data.error.message))) || raw || ('HTTP ' + response.status)
+          throw new Error(message)
+        }
+        return payload
+      }
+
       async function generate() {
         const text = brief.trim()
         if (!text) {
@@ -1115,14 +1307,16 @@ window.__ModuleLoader__.load({
         setError(null)
         setNotice(null)
         setReviewError(null)
+        setLiveRoute(null)
+        setLiveEvents([])
         setStatusMessage(t('statusStarted'))
         try {
           const routePath = engine === 'game' ? ROUTE : 'api/plan-divergence/creative'
           const url = new URL(routePath, document.baseURI)
           const reviewCriteria = aiReview && criteria.trim() ? { reviewCriteria: criteria.trim() } : {}
           const body = engine === 'game'
-            ? { brief: text, aiReview: Boolean(aiReview), workspacePath: effectiveWs, ...reviewCriteria }
-            : { brief: text, mode: engine, aiReview: Boolean(aiReview), workspacePath: effectiveWs, ...reviewCriteria }
+            ? { brief: text, aiReview: Boolean(aiReview), workspacePath: effectiveWs, stream: true, ...reviewCriteria }
+            : { brief: text, mode: engine, aiReview: Boolean(aiReview), workspacePath: effectiveWs, stream: true, ...reviewCriteria }
           const response = await fetch(url.href, {
             method: 'POST',
             credentials: 'same-origin',
@@ -1131,19 +1325,8 @@ window.__ModuleLoader__.load({
             headers: { 'content-type': 'application/json' },
             body: JSON.stringify(body),
           })
-          let payload = null
-          let raw = ''
-          try {
-            raw = await response.text()
-            payload = raw ? JSON.parse(raw) : null
-          } catch {
-            payload = null
-          }
+          const payload = await readResponsePayload(response)
           if (seq !== seqRef.current) return
-          if (!response.ok || !payload || payload.ok !== true) {
-            const message = (payload && (payload.summary || (payload.data && payload.data.error && payload.data.error.message))) || raw || ('HTTP ' + response.status)
-            throw new Error(message)
-          }
           setResult(payload)
           setPhase('done')
           setTab('proposals')
@@ -1205,6 +1388,8 @@ window.__ModuleLoader__.load({
         const seq = ++reviewSeqRef.current
         setReviewBusy(true)
         setReviewError(null)
+        setLiveRoute(null)
+        setLiveEvents([])
         setStatusMessage(t('statusReviewStarted'))
         try {
           const reviewPath = data.engine === 'creative' ? 'api/plan-divergence/creative/review' : 'api/plan-divergence/game/review'
@@ -1215,21 +1400,10 @@ window.__ModuleLoader__.load({
             cache: 'no-store',
             signal: controller.signal,
             headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ runId, workspacePath: ws, ...(criteria.trim() ? { reviewCriteria: criteria.trim() } : {}) }),
+            body: JSON.stringify({ runId, workspacePath: ws, stream: true, ...(criteria.trim() ? { reviewCriteria: criteria.trim() } : {}) }),
           })
-          let out = null
-          let raw = ''
-          try {
-            raw = await response.text()
-            out = raw ? JSON.parse(raw) : null
-          } catch {
-            out = null
-          }
+          const out = await readResponsePayload(response)
           if (seq !== reviewSeqRef.current) return
-          if (!response.ok || !out || out.ok !== true) {
-            const message = (out && (out.summary || (out.data && out.data.error && out.data.error.message))) || raw || ('HTTP ' + response.status)
-            throw new Error(message)
-          }
           const review = out.data && out.data.aiReview
           if (!review || review.enabled !== true) throw new Error(t('reviewFailedTitle'))
           setResult((prev) => {
@@ -1386,6 +1560,7 @@ window.__ModuleLoader__.load({
           running ? h('div', { className: 'pd-progress' },
             h('div', { className: 'pd-progressbar', role: 'progressbar', 'aria-label': t('generating'), 'aria-valuetext': t('generating') }, h('span', null)),
             h('div', { className: 'pd-progress-list' }, progressItems, aiReview ? h('span', { className: 'pd-progress-item' }, t('progressReview')) : null),
+            h(LiveProgress, { t, route: liveRoute, events: liveEvents }),
             h('div', { className: 'pd-progress-foot' },
               h('span', null, engine === 'game' ? t('progressIndeterminate') : t('progressIndeterminateGeneric')),
               h('span', { 'aria-hidden': 'true' }, t('elapsed', { s: elapsed }))),
@@ -1394,7 +1569,7 @@ window.__ModuleLoader__.load({
           error ? h('div', { className: 'pd-error', role: 'alert' },
             h('strong', null, t('errorTitle')),
             h('p', null, error)) : null),
-        result ? h(ResultView, { result, t, tab, onTabChange: setTab, onRunReview: runReview, onCancelReview: cancelReview, reviewBusy, reviewError, busy }) : null,
+        result ? h(ResultView, { result, t, tab, onTabChange: setTab, onRunReview: runReview, onCancelReview: cancelReview, reviewBusy, reviewError, busy, liveRoute, liveEvents }) : null,
         h('footer', { className: 'pd-footer' }, t('footerNote')))
     }
 
