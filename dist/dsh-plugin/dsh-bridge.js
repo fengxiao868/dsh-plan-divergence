@@ -10,6 +10,7 @@
  * selection); it never reads credentials or performs its own HTTP requests.
  */
 import { ValidationError } from '../domain/shared/errors.js';
+import { randomUUID } from 'node:crypto';
 import { UNAVAILABLE_USAGE, makeUsage } from '../gateway/types.js';
 function readService(ctx, name) {
     if (!ctx || typeof ctx !== 'object')
@@ -323,7 +324,12 @@ export class DshLlmClient {
 }
 /** Build a bridge client for one operation; the route is pinned for the whole run. */
 export function createDshClient(host, selection, options = {}) {
-    const sessionId = readAgentSessionId(options.agent);
+    // opencode-go (and other session-affine gateways) require an x-opencode-session
+    // header derived from GenerateOptions.sessionId. Tool calls have the live
+    // agent's session; sidebar HTTP runs have no agent, so allocate a stable
+    // pseudo-session for the whole run instead of sending sessionId-less calls.
+    const sessionId = readAgentSessionId(options.agent)
+        ?? (typeof options.sessionId === 'string' && options.sessionId.trim() !== '' ? options.sessionId.trim() : `plan-divergence-${randomUUID()}`);
     return new DshLlmClient({
         llm: host.llm,
         selection,

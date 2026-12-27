@@ -184,6 +184,8 @@ describe('DSH LLM bridge', () => {
     expect(result.ok).toBe(true)
     expect(result.data).toMatchObject({ provider: 'dsh', model: 'deepseek-v4.1-flash', realCalls: true })
     expect(result.data.finalists).toHaveLength(2)
+    // Sidebar requests have no live Agent, so the bridge allocates a stable session id for opencode-go's header.
+    expect(host.calls[0]).toMatchObject({ sessionId: expect.stringMatching(/^plan-divergence-/) })
 
     // The same route without stream:true keeps returning one JSON document.
     const jsonResponse = await handler(new Request('http://localhost/api/plan-divergence/creative', {
@@ -194,6 +196,8 @@ describe('DSH LLM bridge', () => {
     expect(jsonResponse.status).toBe(200)
     expect(jsonResponse.headers.get('content-type')).toContain('application/json')
     expect(await jsonResponse.json()).toMatchObject({ ok: true, data: { provider: 'dsh', model: 'deepseek-v4.1-flash' } })
+    expect(host.calls[1]).toMatchObject({ sessionId: expect.stringMatching(/^plan-divergence-/) })
+    expect(host.calls[1]!.sessionId).not.toBe(host.calls[0]!.sessionId)
   })
 
   it('tool execution prefers the live agent model selection and forwards its session id', async () => {

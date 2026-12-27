@@ -26901,6 +26901,7 @@ ${review.markdown}`);
 }
 
 // src/dsh-plugin/dsh-bridge.ts
+import { randomUUID as randomUUID2 } from "node:crypto";
 function readService(ctx, name2) {
   if (!ctx || typeof ctx !== "object") return void 0;
   const record2 = ctx;
@@ -27177,7 +27178,7 @@ var DshLlmClient = class {
   }
 };
 function createDshClient(host, selection, options = {}) {
-  const sessionId = readAgentSessionId(options.agent);
+  const sessionId = readAgentSessionId(options.agent) ?? (typeof options.sessionId === "string" && options.sessionId.trim() !== "" ? options.sessionId.trim() : `plan-divergence-${randomUUID2()}`);
   return new DshLlmClient({
     llm: host.llm,
     selection,

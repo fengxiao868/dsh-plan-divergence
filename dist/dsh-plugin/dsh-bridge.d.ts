@@ -143,6 +143,7 @@ export declare class DshLlmClient implements LLMClient {
 export declare function createDshClient(host: DshHost, selection: DshSelection, options?: {
     tracer?: DshBridgeTracer;
     agent?: unknown;
+    sessionId?: string;
     purpose?: string;
     maxRequestOutputTokens?: number;
 }): DshLlmClient;

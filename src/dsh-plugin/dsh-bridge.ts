@@ -10,6 +10,7 @@
  * selection); it never reads credentials or performs its own HTTP requests.
  */
 import { ValidationError } from '../domain/shared/errors.js'
+import { randomUUID } from 'node:crypto'
 import type { LLMClient, LLMRequest, LLMResponse, LLMUsage, ModelCapabilities } from '../gateway/types.js'
 import { UNAVAILABLE_USAGE, makeUsage } from '../gateway/types.js'
 
@@ -440,9 +441,14 @@ export class DshLlmClient implements LLMClient {
 export function createDshClient(
   host: DshHost,
   selection: DshSelection,
-  options: { tracer?: DshBridgeTracer; agent?: unknown; purpose?: string; maxRequestOutputTokens?: number } = {},
+  options: { tracer?: DshBridgeTracer; agent?: unknown; sessionId?: string; purpose?: string; maxRequestOutputTokens?: number } = {},
 ): DshLlmClient {
+  // opencode-go (and other session-affine gateways) require an x-opencode-session
+  // header derived from GenerateOptions.sessionId. Tool calls have the live
+  // agent's session; sidebar HTTP runs have no agent, so allocate a stable
+  // pseudo-session for the whole run instead of sending sessionId-less calls.
   const sessionId = readAgentSessionId(options.agent)
+    ?? (typeof options.sessionId === 'string' && options.sessionId.trim() !== '' ? options.sessionId.trim() : `plan-divergence-${randomUUID()}`)
   return new DshLlmClient({
     llm: host.llm,
     selection,
