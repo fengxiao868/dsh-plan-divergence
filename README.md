@@ -71,7 +71,7 @@ npm ci
 npm run verify
 ```
 
-`npm run verify` 会依次执行类型检查、覆盖率测试、构建与分发校验（包括插件 bundle 静态检查、提示词哈希与 schema 导出校验）。当前发布版本在 14 个测试文件中通过 158 项测试；覆盖率统计全部 `src/**/*.ts`（仅排除声明式 `src/domain/contracts/**` 与 SDK barrel `src/index.ts`，包含 CLI、creative、evals、trusted-apply 与 dsh-plugin），门槛为行/语句/函数 85%、分支 75%；自动化测试使用 Mock 与 fake DSH host，不访问外部网络，也不调用真实模型。
+`npm run verify` 会依次执行类型检查、覆盖率测试、构建与分发校验（包括插件 bundle 静态检查、提示词哈希与 schema 导出校验）。当前发布版本在 14 个测试文件中通过 163 项测试；覆盖率统计全部 `src/**/*.ts`（仅排除声明式 `src/domain/contracts/**` 与 SDK barrel `src/index.ts`，包含 CLI、creative、evals、trusted-apply 与 dsh-plugin），门槛为行/语句/函数 85%、分支 75%；自动化测试使用 Mock 与 fake DSH host，不访问外部网络，也不调用真实模型。
 
 CLI、SDK 与工具示例见 [examples/](examples/) 与 [adapters/example-host/](adapters/example-host/)。
 

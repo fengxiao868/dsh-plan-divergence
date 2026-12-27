@@ -229,29 +229,33 @@ export function readRunArtifact(runDir, file) {
 const LOCK_NAME = '.lock';
 const STALE_LOCK_MS = 15 * 60 * 1000;
 const HEARTBEAT_MS = 30 * 1000;
+const MIN_STALE_MS = 20;
+const MAX_STALE_MS = 7 * 24 * 60 * 60 * 1000;
+const MIN_HEARTBEAT_MS = 10;
+const MAX_HEARTBEAT_MS = 60 * 60 * 1000;
+const MAX_TIMER_MS = 2_147_483_647;
 const HOST = hostname();
-function isProcessAlive(pid) {
-    if (!Number.isInteger(pid) || pid <= 0)
-        return false;
-    try {
-        process.kill(pid, 0);
-        return true;
+function readLockDuration(value, name, fallback, min, max) {
+    if (value === undefined)
+        return fallback;
+    if (typeof value !== 'number' || !Number.isFinite(value) || value < min || value > max) {
+        throw new ValidationError(`${name} must be a finite number of milliseconds between ${min} and ${max}`, { name, value: typeof value === 'number' && Number.isFinite(value) ? value : String(value) }, 'LOCK_OPTIONS_INVALID');
     }
-    catch (error) {
-        return error.code === 'EPERM';
-    }
+    return Math.floor(value);
 }
 /**
- * Exclusive per-run mutation lock with heartbeat renewal. A lock is only
- * reclaimed after STALE_LOCK_MS without a heartbeat, and never while its
- * recorded process is still alive on this host. The periodic renewal is
- * unref'd so it does not keep a Node process alive.
+ * Exclusive per-run mutation lock implemented as a heartbeat lease. A lock is
+ * reclaimed after staleMs without a heartbeat; PID liveness is deliberately not
+ * used as a veto because a dead owner's PID can be reused by an unrelated live
+ * process, which would otherwise deadlock the run forever. The periodic renewal
+ * is unref'd so it does not keep a Node process alive.
  */
 export function acquireRunLock(runDir, options = {}) {
     const lockFile = path.join(runDir, LOCK_NAME);
+    const staleMs = readLockDuration(options?.staleMs, 'staleMs', STALE_LOCK_MS, MIN_STALE_MS, MAX_STALE_MS);
+    const requestedHeartbeatMs = readLockDuration(options?.heartbeatMs, 'heartbeatMs', HEARTBEAT_MS, MIN_HEARTBEAT_MS, MAX_HEARTBEAT_MS);
+    const heartbeatMs = Math.max(MIN_HEARTBEAT_MS, Math.min(requestedHeartbeatMs, Math.floor(staleMs / 2), MAX_TIMER_MS));
     ensureDir(runDir);
-    const staleMs = Math.max(50, options.staleMs ?? STALE_LOCK_MS);
-    const heartbeatMs = Math.max(10, Math.min(options.heartbeatMs ?? HEARTBEAT_MS, Math.floor(staleMs / 2)));
     const token = randomUUID();
     const acquiredAt = nowIso();
     const owner = { pid: process.pid, hostname: HOST, token, acquiredAt, heartbeatAt: acquiredAt };
@@ -272,18 +276,8 @@ export function acquireRunLock(runDir, options = {}) {
         let stale = false;
         try {
             const stat = fs.statSync(lockFile);
-            if (Date.now() - stat.mtimeMs > staleMs) {
+            if (Date.now() - stat.mtimeMs > staleMs)
                 stale = true;
-                try {
-                    const existing = JSON.parse(fs.readFileSync(lockFile, 'utf8'));
-                    const sameHost = !existing.hostname || existing.hostname.toLowerCase() === HOST.toLowerCase();
-                    if (sameHost && typeof existing.pid === 'number' && isProcessAlive(existing.pid))
-                        stale = false;
-                }
-                catch {
-                    /* corrupt metadata: fall back to age-based staleness */
-                }
-            }
         }
         catch {
             /* lock disappeared meanwhile */
@@ -328,7 +322,7 @@ export function acquireRunLock(runDir, options = {}) {
         try {
             if (fs.existsSync(lockFile)) {
                 const current = JSON.parse(fs.readFileSync(lockFile, 'utf8'));
-                if (current.pid === process.pid && current.token === token)
+                if (current.token === token)
                     fs.unlinkSync(lockFile);
             }
         }

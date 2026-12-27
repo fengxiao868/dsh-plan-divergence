@@ -292,4 +292,34 @@ describe('run store, artifacts, manifest and exclusive locks', () => {
     expect(fs.existsSync(lockFile)).toBe(true)
     fs.unlinkSync(lockFile)
   })
+
+  it('reclaims a stale lock even if its recorded PID now belongs to a live process (PID reuse)', () => {
+    const root = tempDir('lock-pid-reuse-')
+    const { runDir } = initRun({ runsRoot: root, runId: 'r-pid-reuse' })
+    const lockFile = path.join(runDir, '.lock')
+    const old = new Date(Date.now() - 20 * 60 * 1000)
+    fs.writeFileSync(lockFile, JSON.stringify({ pid: process.pid, hostname: 'reused-host', token: 'old-dead-owner', acquiredAt: old.toISOString(), heartbeatAt: old.toISOString() }), 'utf8')
+    fs.utimesSync(lockFile, old, old)
+    const release = acquireRunLock(runDir)
+    const owner = JSON.parse(fs.readFileSync(lockFile, 'utf8')) as { token: string }
+    expect(owner.token).not.toBe('old-dead-owner')
+    release()
+    expect(fs.existsSync(lockFile)).toBe(false)
+  })
+
+  it('rejects NaN/Infinity/out-of-range lock timings before creating a lock or timer', () => {
+    const root = tempDir('lock-invalid-options-')
+    const { runDir } = initRun({ runsRoot: root, runId: 'r-invalid-options' })
+    const lockFile = path.join(runDir, '.lock')
+    const badOptions: Array<Record<string, unknown>> = [
+      { staleMs: Number.NaN }, { heartbeatMs: Number.NaN },
+      { staleMs: Number.POSITIVE_INFINITY }, { heartbeatMs: Number.NEGATIVE_INFINITY },
+      { staleMs: 0 }, { heartbeatMs: 0 }, { staleMs: -1 }, { heartbeatMs: -1 },
+      { staleMs: '100' }, { heartbeatMs: null }, { staleMs: 8 * 24 * 60 * 60 * 1000 },
+    ]
+    for (const bad of badOptions) {
+      expect(() => acquireRunLock(runDir, bad as never)).toThrow(/finite number of milliseconds/)
+      expect(fs.existsSync(lockFile)).toBe(false)
+    }
+  })
 })

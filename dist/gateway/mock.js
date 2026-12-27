@@ -251,16 +251,13 @@ function mockReview(meta, ctx) {
     const candidates = (meta.candidates ?? []);
     const feedback = (meta.feedback ?? []);
     const unknown = ctx?.unknowns?.[0];
-    const fallbackRefs = [
-        ctx?.facts?.[0]?.factId,
-        ctx?.hardConstraints?.[0]?.constraintId,
-        ctx?.sources?.[0]?.sourceId,
-        ctx?.unknowns?.[0]?.unknownId,
-    ].filter((ref) => typeof ref === 'string' && ref.length > 0);
     return {
         reviews: candidates.map((c, i) => {
-            const refs = [...new Set([...(c.factRefs ?? []), ...(c.constraintRefs ?? []), ...fallbackRefs])];
             const fb = feedback.filter((f) => f.candidateId === c.candidateId);
+            // Mock review evidence must come from this candidate's own references
+            // (or feedback explicitly attached to it), never from the context's
+            // first fact just to satisfy the non-empty evidence requirement.
+            const refs = [...new Set([...(c.factRefs ?? []), ...(c.constraintRefs ?? []), ...fb.map((f) => f.feedbackId).filter((id) => typeof id === 'string' && id.length > 0)])];
             const refuted = fb.some((f) => f.status === 'refuted');
             const supported = fb.some((f) => f.status === 'supported');
             const reject = refuted || (i % 7 === 6 && !supported);
@@ -297,11 +294,11 @@ function mockReview(meta, ctx) {
             return {
                 candidateId: c.candidateId ?? `unknown_${i}`,
                 scores: {
-                    goalAlignment: { score: goal, rationale: `候选《${c.title ?? ''}》与项目目标的对齐程度评估`, evidenceRefs: c.factRefs ?? [] },
+                    goalAlignment: { score: goal, rationale: `候选《${c.title ?? ''}》与项目目标的对齐程度评估`, evidenceRefs: refs.filter((ref) => c.factRefs?.includes(ref) || fb.some((f) => f.feedbackId === ref)) },
                     novelty: { score: novelty, rationale: lowQuality ? '机制接近默认思路，缺少实质区别' : `来自「${STRATEGY_PREFIX[strategy] ?? strategy}」策略，核心机制与同批候选存在可识别差异`, evidenceRefs: refs.slice(0, 1) },
-                    feasibility: { score: feasibility, rationale: supported ? '人工反馈提供支持性证据' : refuted ? '人工反馈否定了关键前提' : '关键前提可通过最小实验验证，现有证据尚不充分', evidenceRefs: c.factRefs ?? [] },
+                    feasibility: { score: feasibility, rationale: supported ? '人工反馈提供支持性证据' : refuted ? '人工反馈否定了关键前提' : '关键前提可通过最小实验验证，现有证据尚不充分', evidenceRefs: refs.filter((ref) => c.factRefs?.includes(ref) || fb.some((f) => f.feedbackId === ref)) },
                     verifiability: { score: verifiability, rationale: verifiability >= 4 ? '具备可观察证据、通过判据与放弃信号' : '验证路径存在但判据或退出条件薄弱', evidenceRefs: refs.slice(0, 1) },
-                    riskControl: { score: risk, rationale: lowQuality ? '风险控制方式不足以区分成功与失败' : '已识别主要风险并给出停止信号与可控实验', evidenceRefs: c.constraintRefs ?? [] },
+                    riskControl: { score: risk, rationale: lowQuality ? '风险控制方式不足以区分成功与失败' : '已识别主要风险并给出停止信号与可控实验', evidenceRefs: refs.filter((ref) => c.constraintRefs?.includes(ref)) },
                 },
                 verdict,
                 rationale,

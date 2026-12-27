@@ -182,10 +182,11 @@ export declare function writeArtifact(runDir: string, manifest: RunManifest, opt
 export declare function writeTextArtifact(runDir: string, manifest: RunManifest, key: string, file: string, content: string, artifactType: string): RunManifest;
 export declare function readRunArtifact<T>(runDir: string, file: string): T;
 /**
- * Exclusive per-run mutation lock with heartbeat renewal. A lock is only
- * reclaimed after STALE_LOCK_MS without a heartbeat, and never while its
- * recorded process is still alive on this host. The periodic renewal is
- * unref'd so it does not keep a Node process alive.
+ * Exclusive per-run mutation lock implemented as a heartbeat lease. A lock is
+ * reclaimed after staleMs without a heartbeat; PID liveness is deliberately not
+ * used as a veto because a dead owner's PID can be reused by an unrelated live
+ * process, which would otherwise deadlock the run forever. The periodic renewal
+ * is unref'd so it does not keep a Node process alive.
  */
 export declare function acquireRunLock(runDir: string, options?: {
     staleMs?: number;
