@@ -222,7 +222,7 @@ async function runArmC(task, rep, outDir, client, model, policy, baseSeed, signa
     const e = { provider: 'mock', client, model, runsRoot: outDir };
     try {
         const created = createRunContext({ runsRoot: outDir, runDirName, briefMarkdown: task.briefMarkdown, planText: task.planMarkdown, briefLabel: 'brief.md', budgetPolicy: policy });
-        confirmRunContext(created.runDir, { confirmedBy: `eval-fixture:${task.taskId}`, channel: 'manual', statement: `预注册评测夹具 ${task.taskId} v${task.fixtureVersion}：任务资料在夹具冻结时确认；运行器不代替实时人类批准。` });
+        confirmRunContext(created.runDir, { confirmedBy: `eval-fixture:${task.taskId}`, channel: 'eval-fixture', statement: `预注册评测夹具 ${task.taskId} v${task.fixtureVersion}：任务资料在夹具冻结时确认；运行器不代替实时人类批准。` });
         const explored = await exploreRun(created.runDir, { ...e, seed: seedFor(baseSeed, task.taskId, 'C', rep, 'explore'), ...(signal ? { signal } : {}) });
         if (explored.candidateSet.status !== 'complete') {
             return { taskId: task.taskId, category: task.category, arm: 'C', rep, runId: explored.manifest.runId, status: 'incomplete', provider: client.provider, model: explored.candidateSet.provenance.model, output: { planMarkdown: task.planMarkdown, slots: [] }, usage: usageFromBudget(new BudgetManager(policy, explored.manifest.budget.totals)), error: explored.candidateSet.incompleteReason ?? 'candidate set incomplete', startedAt, finishedAt: nowIso() };

@@ -1,3 +1,5 @@
+/** Windows drive/UNC absolute path syntax is recognisable even on POSIX hosts. */
+export declare function isWindowsAbsolutePath(value: string): boolean;
 export declare function isPathInside(root: string, target: string): boolean;
 /** Walk every existing component from root down to target and reject links/reparse points. */
 export declare function assertNoLinksBelow(rootAbs: string, targetAbs: string, label?: string): void;

@@ -181,8 +181,16 @@ export interface WriteArtifactOptions {
 export declare function writeArtifact(runDir: string, manifest: RunManifest, options: WriteArtifactOptions): RunManifest;
 export declare function writeTextArtifact(runDir: string, manifest: RunManifest, key: string, file: string, content: string, artifactType: string): RunManifest;
 export declare function readRunArtifact<T>(runDir: string, file: string): T;
-/** Exclusive per-run mutation lock. A stale lock older than 15 minutes is reclaimed once. */
-export declare function acquireRunLock(runDir: string): () => void;
+/**
+ * Exclusive per-run mutation lock with heartbeat renewal. A lock is only
+ * reclaimed after STALE_LOCK_MS without a heartbeat, and never while its
+ * recorded process is still alive on this host. The periodic renewal is
+ * unref'd so it does not keep a Node process alive.
+ */
+export declare function acquireRunLock(runDir: string, options?: {
+    staleMs?: number;
+    heartbeatMs?: number;
+}): () => void;
 export declare function withRunLock<T>(runDir: string, fn: () => T | Promise<T>): Promise<T>;
 export declare function updateStagesForBudget(manifest: RunManifest, totals: BudgetTotals, provider?: {
     name: string;

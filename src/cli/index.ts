@@ -20,7 +20,8 @@ import { runEvalCli } from '../evals/cli.js'
 import { runCreative } from '../creative/service.js'
 import { runGameDesign } from '../creative/game.js'
 
-export const CLI_VERSION = '0.1.0'
+const PACKAGE_VERSION = (JSON.parse(fs.readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as { version?: string }).version ?? '0.0.0'
+export const CLI_VERSION = PACKAGE_VERSION
 
 function runsRootOf(options: { runsRoot?: string }): string {
   return path.resolve(options.runsRoot ?? process.env.PLAN_DIVERGENCE_RUNS_ROOT ?? process.cwd())
@@ -204,11 +205,12 @@ export function buildProgram(): Command {
     .requiredOption('--run <dir>', 'run directory')
     .option('--with-feedback', 're-review with human-recorded feedback (creates a new review/selection version)', false)
     .option('--full-review', 'with --with-feedback: re-review all candidates instead of only feedback-affected candidates', false)
+    .option('--repair-attempts <n>', 'max validation-repair calls if review JSON is malformed (default 1, max 4)', '1')
     .option('--force', 're-review even without feedback'))
     .action(async (raw) => {
       const cmd = raw as Record<string, string | undefined> & { run: string; authorizeReal?: boolean; force?: boolean; withFeedback?: boolean; fullReview?: boolean; runsRoot?: string }
       const modelOpts = modelOptionsFrom({ provider: cmd.provider, model: cmd.model, baseUrl: cmd.baseUrl, authorizeReal: cmd.authorizeReal, seed: cmd.seed, temperature: cmd.temperature, force: cmd.force })
-      const result = await reviewRun(cmd.run, { ...modelOpts, withFeedback: cmd.withFeedback === true, ...(cmd.fullReview ? { fullReview: true } : {}), runsRoot: runsRootOf(cmd) })
+      const result = await reviewRun(cmd.run, { ...modelOpts, withFeedback: cmd.withFeedback === true, ...(cmd.fullReview ? { fullReview: true } : {}), ...(cmd.repairAttempts === undefined ? {} : { repairAttempts: parseIntOption(cmd.repairAttempts, 'repair-attempts') }), runsRoot: runsRootOf(cmd) })
       const ok = result.reviewSet.status === 'complete'
       print({ ok, status: result.manifest.status, runDir: result.runDir, reviewVersion: result.reviewSet.version, reviewStatus: result.reviewSet.status, reviewMode: result.reviewSet.reviewMode ?? 'full', reReviewedCandidateIds: result.reviewSet.reReviewedCandidateIds ?? result.reviewSet.reviewOrder, missingCandidateIds: result.reviewSet.missingCandidateIds, verdicts: result.reviewSet.reviews.map((r) => ({ candidateId: r.candidateId, verdict: r.verdict, weightedScore: r.weightedScore })), recommendations: result.selection?.recommendations.map((r) => ({ slot: r.slot, label: r.label, candidateId: r.candidateId, mechanismGroup: r.mechanismGroup, basis: r.selectionBasis })) ?? [], recommendationStatus: result.selection?.recommendationStatus ?? null, deferred: result.selection?.deferred ?? [], rejected: result.selection?.rejected ?? [], selectionHash: result.manifest.selectionHash, next: ok ? '由人选择候选后执行 merge --run <dir> --select <候选ID,...>' : '评审不完整：不可进入组合选择/合并' })
       if (!ok) process.exitCode = ExitCode.INCOMPLETE

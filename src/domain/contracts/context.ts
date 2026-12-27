@@ -30,7 +30,7 @@ export const ContextPlanSchema = z.object({
 export const ContextConfirmationSchema = z.object({
   confirmedBy: NonEmptyString,
   confirmedAt: IsoDateSchema,
-  channel: z.enum(['cli', 'host-human', 'manual']),
+  channel: z.enum(['cli', 'host-human', 'manual', 'eval-fixture']),
   statement: NonEmptyString,
 })
 
@@ -88,7 +88,7 @@ export type BriefInput = z.infer<typeof BriefInputSchema>
 /** Input to change proposed items or confirm a draft; confirmedBy is required to freeze. */
 export const ConfirmContextOptionsSchema = z.object({
   confirmedBy: NonEmptyString,
-  channel: z.enum(['cli', 'host-human', 'manual']).default('cli'),
+  channel: z.enum(['cli', 'host-human', 'manual', 'eval-fixture']).default('cli'),
   statement: z.string().optional(),
   approveAll: z.boolean().default(true),
   decisions: z.object({

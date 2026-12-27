@@ -67,7 +67,8 @@ describe('identifiers and timestamps', () => {
     expect(derivedId('x', { a: 1 })).toBe(derivedId('x', { a: 1 }))
     expect(newApprovalId()).toMatch(/^apr_[0-9a-f]{32}$/)
     expect(newNonce()).toMatch(/^[0-9a-f]{48}$/)
-    expect(new Date(nowIso()).toISOString()).toBe(nowIso())
+    const timestamp = nowIso()
+    expect(new Date(timestamp).toISOString()).toBe(timestamp)
   })
 })
 

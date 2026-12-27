@@ -115,7 +115,7 @@ export function loadAndVerifyApplyBundle(runDirInput: string, allowedRootInput: 
   if (sha256Hex(proposedPlanText) !== delta.previewHash) problems.push('plan.proposed.md does not match previewHash')
   if (request.previewHash !== sha256Hex(proposedPlanText)) problems.push('approval request previewHash does not match plan.proposed.md')
   if (diffText !== delta.renderedDiff) problems.push('plan.diff does not match the verified delta rendering')
-  if (delta.runId !== delta.runId || request.runId !== delta.runId) problems.push('runId mismatch between request and delta')
+  if (request.runId !== delta.runId) problems.push('runId mismatch between request and delta')
   if (delta.planPath !== null && !isPathInside(rootReal, path.resolve(delta.planPath))) problems.push('target plan path escapes the allowed root')
   else if (delta.planPath && delta.targetPlanIdentity !== `file:${path.resolve(delta.planPath)}`) problems.push('targetPlanIdentity does not match planPath')
   return { runDir, request, delta, basePlanText, proposedPlanText, diffText, problems }

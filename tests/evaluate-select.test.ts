@@ -9,11 +9,11 @@ import { parseBriefMarkdown } from '../src/domain/context/brief-parser.js'
 import { MockLLMClient } from '../src/gateway/mock.js'
 import { BudgetManager } from '../src/orchestration/budget.js'
 import { defaultBudgetPolicy } from '../src/domain/contracts/budget.js'
-import type { ReviewDraft, ReviewSet, Scores, Score, Verdict } from '../src/domain/contracts/review.js'
+import { DIMENSION_KEYS, type ReviewDraft, type ReviewSet, type Scores, type Score, type Verdict } from '../src/domain/contracts/review.js'
 import type { Candidate, CandidateSet } from '../src/domain/contracts/candidate.js'
 import type { FeedbackRecord } from '../src/domain/contracts/feedback.js'
 import type { Review } from '../src/domain/contracts/review.js'
-import type { LLMClient, LLMResponse } from '../src/gateway/types.js'
+import type { LLMClient, LLMRequest, LLMResponse } from '../src/gateway/types.js'
 import { ValidationError, ProviderError, ConflictError } from '../src/domain/shared/errors.js'
 import { exampleBrief, examplePlan, failingClient } from './helpers.js'
 
@@ -337,5 +337,86 @@ describe('deterministic differentiated portfolio selection', () => {
     expect(second.previousSelectionHash).toBe(first.selectionHash)
     const dupGroup = { ...second, recommendations: [second.recommendations[0]!, { ...second.recommendations[0]!, candidateId: 'C99' }], selectedCandidateIds: [second.recommendations[0]!.candidateId, 'C99'] }
     expect(verifySelection(dupGroup as never).ok).toBe(false)
+  })
+})
+
+describe('review validation repair and evidence grounding', () => {
+  function sequenceClient(rawTexts: Array<string | null>): LLMClient & { requests: LLMRequest[] } {
+    const requests: LLMRequest[] = []
+    let idx = 0
+    return {
+      provider: 'stub',
+      capabilities: { supportsTemperature: true, supportsSeed: true, supportsJsonObject: true, supportsJsonSchema: false, maxOutputTokens: 8192, pricing: null },
+      requests,
+      async generate(request: LLMRequest): Promise<LLMResponse> {
+        requests.push(request)
+        const rawText = rawTexts[Math.min(idx, rawTexts.length - 1)] ?? null
+        idx += 1
+        return { status: 'ok', rawText, providerRequestId: 'p', usage: { inputTokens: 100, outputTokens: 50, totalTokens: 150, source: 'provider' }, model: 'stub-model', latencyMs: 1 }
+      },
+    }
+  }
+
+  function validEnvelope(candidateSet: CandidateSet, ref: string, evidenceRefs: string[] = [ref]): string {
+    return JSON.stringify({
+      reviews: candidateSet.candidates.map((c) => ({
+        candidateId: c.candidateId,
+        scores: Object.fromEntries(DIMENSION_KEYS.map((key) => [key, { score: 3, rationale: 'ok', evidenceRefs: [ref] }])),
+        verdict: 'experiment',
+        rationale: 'needs validation',
+        evidenceRefs,
+        unsupportedClaims: [],
+        verificationItems: [],
+        blockingIssues: [],
+        hardConstraintViolations: [],
+        uncertainties: [],
+      })),
+    })
+  }
+
+  it('repairs malformed JSON with a second call and records repair metadata', async () => {
+    const { context, candidateSet, promptData } = await reviewedRun()
+    const ref = context.facts[0]!.factId
+    const client = sequenceClient(['{"reviews":[{"candidateId":"C01"', validEnvelope(candidateSet, ref)])
+    const budget = new BudgetManager({ ...defaultBudgetPolicy(), maxRequests: 5, maxTotalTokens: 500000 })
+    const reviewSet = await runReview({ runId: 'run_eval', context, candidateSet, promptData, client, model: 'stub-model', budget, seed: 1 })
+    expect(reviewSet.status).toBe('complete')
+    expect(reviewSet.repairAttempts).toBe(1)
+    expect(reviewSet.repairProblems?.[0]).toContain('not valid JSON')
+    expect(client.requests).toHaveLength(2)
+    expect(client.requests[1]!.user).toContain('评审输出校验修复')
+    expect(client.requests[1]!.metadata).toMatchObject({ repairAttempt: 1 })
+  })
+
+  it('fails after configured repairs and allows repairAttempts=0 without a second call', async () => {
+    const { context, candidateSet, promptData } = await reviewedRun()
+    const base = { runId: 'run_eval', context, candidateSet, promptData, model: 'stub-model', seed: 1 }
+    const once = sequenceClient(['not json', 'still not json'])
+    await expect(runReview({ ...base, client: once, budget: new BudgetManager({ ...defaultBudgetPolicy(), maxRequests: 5, maxTotalTokens: 500000 }), repairAttempts: 1 }))
+      .rejects.toMatchObject({ code: 'REVIEW_OUTPUT_INVALID', message: expect.stringContaining('after 1 repair') })
+    expect(once.requests).toHaveLength(2)
+    const none = sequenceClient(['not json'])
+    await expect(runReview({ ...base, client: none, budget: new BudgetManager({ ...defaultBudgetPolicy(), maxRequests: 5, maxTotalTokens: 500000 }), repairAttempts: 0 }))
+      .rejects.toMatchObject({ code: 'REVIEW_OUTPUT_INVALID' })
+    expect(none.requests).toHaveLength(1)
+  })
+
+  it('repairs empty or unknown evidenceRefs and still marks unfixable rows missing', async () => {
+    const { context, candidateSet, promptData } = await reviewedRun()
+    const ref = context.facts[0]!.factId
+    const base = { runId: 'run_eval', context, candidateSet, promptData, model: 'stub-model', seed: 1 }
+    const emptyRefs = sequenceClient([validEnvelope(candidateSet, ref, []), validEnvelope(candidateSet, ref)])
+    const fixed = await runReview({ ...base, client: emptyRefs, budget: new BudgetManager({ ...defaultBudgetPolicy(), maxRequests: 5, maxTotalTokens: 500000 }) })
+    expect(fixed.status).toBe('complete')
+    expect(fixed.repairAttempts).toBe(1)
+    expect(fixed.repairProblems?.[0]).toContain('evidenceRefs')
+    expect(emptyRefs.requests).toHaveLength(2)
+
+    const unknownOnly = sequenceClient([validEnvelope(candidateSet, ref, ['NOPE_REF'])])
+    const partial = await runReview({ ...base, client: unknownOnly, budget: new BudgetManager({ ...defaultBudgetPolicy(), maxRequests: 5, maxTotalTokens: 500000 }), repairAttempts: 0 })
+    expect(partial.status).toBe('partial')
+    expect(partial.reviews).toHaveLength(0)
+    expect(partial.missingCandidateIds).toHaveLength(candidateSet.candidates.length)
+    expect(unknownOnly.requests).toHaveLength(1)
   })
 })

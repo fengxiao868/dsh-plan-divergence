@@ -74,7 +74,7 @@ export function loadAndVerifyApplyBundle(runDirInput, allowedRootInput) {
         problems.push('approval request previewHash does not match plan.proposed.md');
     if (diffText !== delta.renderedDiff)
         problems.push('plan.diff does not match the verified delta rendering');
-    if (delta.runId !== delta.runId || request.runId !== delta.runId)
+    if (request.runId !== delta.runId)
         problems.push('runId mismatch between request and delta');
     if (delta.planPath !== null && !isPathInside(rootReal, path.resolve(delta.planPath)))
         problems.push('target plan path escapes the allowed root');

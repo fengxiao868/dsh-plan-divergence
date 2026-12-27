@@ -19,16 +19,55 @@ function lstatOrNull(p) {
         throw error;
     }
 }
+/** Windows drive/UNC absolute path syntax is recognisable even on POSIX hosts. */
+export function isWindowsAbsolutePath(value) {
+    return /^[A-Za-z]:[\\/]/.test(value) || /^\\\\/.test(value);
+}
+function relativeStaysInside(rel, absolute) {
+    return rel === '' || (rel !== '..' && !rel.startsWith(`..${path.sep}`) && !absolute);
+}
 export function isPathInside(root, target) {
-    const rel = path.relative(path.resolve(root), path.resolve(target));
-    return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
+    const rootAbs = path.resolve(root);
+    const targetAbs = path.resolve(target);
+    if (process.platform !== 'win32' && isWindowsAbsolutePath(target))
+        return false;
+    if (process.platform === 'win32') {
+        const rootDrive = path.win32.parse(rootAbs).root.toLowerCase();
+        const targetDrive = path.win32.parse(targetAbs).root.toLowerCase();
+        if (rootDrive !== targetDrive)
+            return false;
+        return relativeStaysInside(path.win32.relative(rootAbs, targetAbs), path.win32.isAbsolute(path.win32.relative(rootAbs, targetAbs)));
+    }
+    return relativeStaysInside(path.relative(rootAbs, targetAbs), path.isAbsolute(path.relative(rootAbs, targetAbs)));
+}
+/**
+ * Resolve a user-supplied path on POSIX without letting Windows-style
+ * `..\..\` spelling bypass the confinement check. On Windows both separators
+ * are already understood by the native path implementation.
+ */
+function resolveUserPath(rootReal, userPath) {
+    if (process.platform === 'win32') {
+        return path.isAbsolute(userPath) ? path.resolve(userPath) : path.resolve(rootReal, userPath);
+    }
+    if (isWindowsAbsolutePath(userPath)) {
+        throw new ValidationError('path escapes its allowed root', { label: 'path', code: 'PATH_OUTSIDE_ROOT' }, 'PATH_OUTSIDE_ROOT');
+    }
+    const nativeCandidate = path.isAbsolute(userPath) ? path.resolve(userPath) : path.resolve(rootReal, userPath);
+    // POSIX treats `\` as an ordinary filename character, but callers may send
+    // Windows-style paths. Validate the backslash-normalised spelling too so
+    // `..\outside\x` cannot be accepted as a harmless filename on Linux.
+    const normalizedCandidate = path.posix.resolve(rootReal, userPath.replace(/\\/g, '/'));
+    if (!isPathInside(rootReal, normalizedCandidate)) {
+        throw new ValidationError('path escapes its allowed root', { label: 'path', code: 'PATH_OUTSIDE_ROOT' }, 'PATH_OUTSIDE_ROOT');
+    }
+    return nativeCandidate;
 }
 /** Walk every existing component from root down to target and reject links/reparse points. */
 export function assertNoLinksBelow(rootAbs, targetAbs, label = 'path') {
-    const rel = path.relative(rootAbs, targetAbs);
-    if (rel.startsWith('..') || path.isAbsolute(rel)) {
+    if (!isPathInside(rootAbs, targetAbs)) {
         throw new ValidationError(`${label} escapes its allowed root`, { label, code: 'PATH_OUTSIDE_ROOT' }, 'PATH_OUTSIDE_ROOT');
     }
+    const rel = path.relative(rootAbs, targetAbs);
     if (rel === '')
         return;
     let current = rootAbs;
@@ -62,7 +101,7 @@ export function resolveInsideRoot(root, userPath, options = {}) {
     if (options.createRoot !== false)
         fs.mkdirSync(rootAbs, { recursive: true });
     const rootReal = fs.existsSync(rootAbs) ? fs.realpathSync.native(rootAbs) : rootAbs;
-    const candidate = path.isAbsolute(userPath) ? path.resolve(userPath) : path.resolve(rootReal, userPath);
+    const candidate = resolveUserPath(rootReal, userPath);
     if (!isPathInside(rootReal, candidate)) {
         // A root given through a symlink can be valid; compare real path before rejecting.
         const existing = nearestExisting(candidate);

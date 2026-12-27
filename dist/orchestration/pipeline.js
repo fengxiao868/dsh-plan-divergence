@@ -199,7 +199,7 @@ export const ConfirmRunInputSchema = z.object({
     confirmHardConstraintIds: z.array(z.string()).optional(),
     confirmSoftConstraintIds: z.array(z.string()).optional(),
     statement: z.string().optional(),
-    channel: z.enum(['cli', 'host-human', 'manual']).optional(),
+    channel: z.enum(['cli', 'host-human', 'manual', 'eval-fixture']).optional(),
 });
 export function confirmRunContext(runDirInput, raw, options = {}) {
     const input = ConfirmRunInputSchema.parse(raw);
@@ -287,7 +287,7 @@ export async function exploreRun(runDirInput, options) {
         if (manifest.budget.policy.maxRequests <= manifest.budget.totals.requests && manifest.budget.totals.requests > 0 && !options.force) {
             throw new BudgetExceededError('REQUEST_BUDGET_EXHAUSTED', 'run request budget is already exhausted');
         }
-        const budget = new BudgetManager(options.force ? manifest.budget.policy : manifest.budget.policy, options.force ? undefined : manifest.budget.totals);
+        const budget = new BudgetManager(manifest.budget.policy, options.force ? undefined : manifest.budget.totals);
         if (options.force) {
             // Budget policy stays; totals restart for a forced re-explore.
             manifest.budget.totals = budget.snapshot();
@@ -402,6 +402,7 @@ export async function reviewRun(runDirInput, options) {
             feedback: options.withFeedback ? concreteFeedback : [],
             previousReviewSet: previousReview,
             ...(incremental ? { affectedCandidateIds } : {}),
+            ...(options.repairAttempts === undefined ? {} : { repairAttempts: options.repairAttempts }),
             ...(options.signal ? { signal: options.signal } : {}),
         });
         // A new review set invalidates the previous delta and any stale approval material.

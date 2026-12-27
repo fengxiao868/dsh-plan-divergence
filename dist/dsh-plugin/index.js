@@ -2835,9 +2835,9 @@ var asciiTabOrNewline = /[\t\n\r]/g;
 function stripTabAndNewline(value) {
   return value.replace(asciiTabOrNewline, "");
 }
-function urlHostnameOk(url2, hostname3) {
-  hostname3.lastIndex = 0;
-  return hostname3.test(url2.hostname);
+function urlHostnameOk(url2, hostname4) {
+  hostname4.lastIndex = 0;
+  return hostname4.test(url2.hostname);
 }
 function urlProtocolOk(url2, protocol) {
   protocol.lastIndex = 0;
@@ -19852,15 +19852,43 @@ function lstatOrNull(p) {
     throw error62;
   }
 }
+function isWindowsAbsolutePath(value) {
+  return /^[A-Za-z]:[\\/]/.test(value) || /^\\\\/.test(value);
+}
+function relativeStaysInside(rel, absolute) {
+  return rel === "" || rel !== ".." && !rel.startsWith(`..${path.sep}`) && !absolute;
+}
 function isPathInside(root, target) {
-  const rel = path.relative(path.resolve(root), path.resolve(target));
-  return rel === "" || !rel.startsWith("..") && !path.isAbsolute(rel);
+  const rootAbs = path.resolve(root);
+  const targetAbs = path.resolve(target);
+  if (process.platform !== "win32" && isWindowsAbsolutePath(target)) return false;
+  if (process.platform === "win32") {
+    const rootDrive = path.win32.parse(rootAbs).root.toLowerCase();
+    const targetDrive = path.win32.parse(targetAbs).root.toLowerCase();
+    if (rootDrive !== targetDrive) return false;
+    return relativeStaysInside(path.win32.relative(rootAbs, targetAbs), path.win32.isAbsolute(path.win32.relative(rootAbs, targetAbs)));
+  }
+  return relativeStaysInside(path.relative(rootAbs, targetAbs), path.isAbsolute(path.relative(rootAbs, targetAbs)));
+}
+function resolveUserPath(rootReal, userPath) {
+  if (process.platform === "win32") {
+    return path.isAbsolute(userPath) ? path.resolve(userPath) : path.resolve(rootReal, userPath);
+  }
+  if (isWindowsAbsolutePath(userPath)) {
+    throw new ValidationError("path escapes its allowed root", { label: "path", code: "PATH_OUTSIDE_ROOT" }, "PATH_OUTSIDE_ROOT");
+  }
+  const nativeCandidate = path.isAbsolute(userPath) ? path.resolve(userPath) : path.resolve(rootReal, userPath);
+  const normalizedCandidate = path.posix.resolve(rootReal, userPath.replace(/\\/g, "/"));
+  if (!isPathInside(rootReal, normalizedCandidate)) {
+    throw new ValidationError("path escapes its allowed root", { label: "path", code: "PATH_OUTSIDE_ROOT" }, "PATH_OUTSIDE_ROOT");
+  }
+  return nativeCandidate;
 }
 function assertNoLinksBelow(rootAbs, targetAbs, label = "path") {
-  const rel = path.relative(rootAbs, targetAbs);
-  if (rel.startsWith("..") || path.isAbsolute(rel)) {
+  if (!isPathInside(rootAbs, targetAbs)) {
     throw new ValidationError(`${label} escapes its allowed root`, { label, code: "PATH_OUTSIDE_ROOT" }, "PATH_OUTSIDE_ROOT");
   }
+  const rel = path.relative(rootAbs, targetAbs);
   if (rel === "") return;
   let current = rootAbs;
   for (const part of rel.split(path.sep)) {
@@ -19883,7 +19911,7 @@ function resolveInsideRoot(root, userPath, options = {}) {
   const rootAbs = path.resolve(root);
   if (options.createRoot !== false) fs.mkdirSync(rootAbs, { recursive: true });
   const rootReal = fs.existsSync(rootAbs) ? fs.realpathSync.native(rootAbs) : rootAbs;
-  const candidate = path.isAbsolute(userPath) ? path.resolve(userPath) : path.resolve(rootReal, userPath);
+  const candidate = resolveUserPath(rootReal, userPath);
   if (!isPathInside(rootReal, candidate)) {
     const existing = nearestExisting(candidate);
     const realExisting = existing ? fs.realpathSync.native(existing) : candidate;
@@ -20067,7 +20095,7 @@ var ContextPlanSchema = external_exports.object({
 var ContextConfirmationSchema = external_exports.object({
   confirmedBy: NonEmptyString,
   confirmedAt: IsoDateSchema,
-  channel: external_exports.enum(["cli", "host-human", "manual"]),
+  channel: external_exports.enum(["cli", "host-human", "manual", "eval-fixture"]),
   statement: NonEmptyString
 });
 var ContextSnapshotSchema = external_exports.object({
@@ -20119,7 +20147,7 @@ var BriefInputSchema = external_exports.object({
 });
 var ConfirmContextOptionsSchema = external_exports.object({
   confirmedBy: NonEmptyString,
-  channel: external_exports.enum(["cli", "host-human", "manual"]).default("cli"),
+  channel: external_exports.enum(["cli", "host-human", "manual", "eval-fixture"]).default("cli"),
   statement: external_exports.string().optional(),
   approveAll: external_exports.boolean().default(true),
   decisions: external_exports.object({
@@ -21028,7 +21056,7 @@ var BudgetManager = class {
           usage: { inputTokens: null, outputTokens: null, totalTokens: null, source: "unavailable" },
           model: request.model,
           latencyMs: Date.now() - started,
-          error: { code: timedOut ? "TIMEOUT" : "PROVIDER_EXCEPTION", message: error62.message ?? "provider call failed", retryable: !timedOut ? true : true }
+          error: { code: timedOut ? "TIMEOUT" : "PROVIDER_EXCEPTION", message: error62.message ?? "provider call failed", retryable: true }
         };
       } finally {
         clearTimeout(timer);
@@ -21299,8 +21327,15 @@ function mockReview(meta3, ctx) {
   const candidates = meta3.candidates ?? [];
   const feedback = meta3.feedback ?? [];
   const unknown2 = ctx?.unknowns?.[0];
+  const fallbackRefs = [
+    ctx?.facts?.[0]?.factId,
+    ctx?.hardConstraints?.[0]?.constraintId,
+    ctx?.sources?.[0]?.sourceId,
+    ctx?.unknowns?.[0]?.unknownId
+  ].filter((ref) => typeof ref === "string" && ref.length > 0);
   return {
     reviews: candidates.map((c, i) => {
+      const refs = [.../* @__PURE__ */ new Set([...c.factRefs ?? [], ...c.constraintRefs ?? [], ...fallbackRefs])];
       const fb = feedback.filter((f) => f.candidateId === c.candidateId);
       const refuted = fb.some((f) => f.status === "refuted");
       const supported = fb.some((f) => f.status === "supported");
@@ -21331,14 +21366,14 @@ function mockReview(meta3, ctx) {
         candidateId: c.candidateId ?? `unknown_${i}`,
         scores: {
           goalAlignment: { score: goal, rationale: `\u5019\u9009\u300A${c.title ?? ""}\u300B\u4E0E\u9879\u76EE\u76EE\u6807\u7684\u5BF9\u9F50\u7A0B\u5EA6\u8BC4\u4F30`, evidenceRefs: c.factRefs ?? [] },
-          novelty: { score: novelty, rationale: lowQuality ? "\u673A\u5236\u63A5\u8FD1\u9ED8\u8BA4\u601D\u8DEF\uFF0C\u7F3A\u5C11\u5B9E\u8D28\u533A\u522B" : `\u6765\u81EA\u300C${STRATEGY_PREFIX[strategy] ?? strategy}\u300D\u7B56\u7565\uFF0C\u6838\u5FC3\u673A\u5236\u4E0E\u540C\u6279\u5019\u9009\u5B58\u5728\u53EF\u8BC6\u522B\u5DEE\u5F02`, evidenceRefs: [] },
+          novelty: { score: novelty, rationale: lowQuality ? "\u673A\u5236\u63A5\u8FD1\u9ED8\u8BA4\u601D\u8DEF\uFF0C\u7F3A\u5C11\u5B9E\u8D28\u533A\u522B" : `\u6765\u81EA\u300C${STRATEGY_PREFIX[strategy] ?? strategy}\u300D\u7B56\u7565\uFF0C\u6838\u5FC3\u673A\u5236\u4E0E\u540C\u6279\u5019\u9009\u5B58\u5728\u53EF\u8BC6\u522B\u5DEE\u5F02`, evidenceRefs: refs.slice(0, 1) },
           feasibility: { score: feasibility, rationale: supported ? "\u4EBA\u5DE5\u53CD\u9988\u63D0\u4F9B\u652F\u6301\u6027\u8BC1\u636E" : refuted ? "\u4EBA\u5DE5\u53CD\u9988\u5426\u5B9A\u4E86\u5173\u952E\u524D\u63D0" : "\u5173\u952E\u524D\u63D0\u53EF\u901A\u8FC7\u6700\u5C0F\u5B9E\u9A8C\u9A8C\u8BC1\uFF0C\u73B0\u6709\u8BC1\u636E\u5C1A\u4E0D\u5145\u5206", evidenceRefs: c.factRefs ?? [] },
-          verifiability: { score: verifiability, rationale: verifiability >= 4 ? "\u5177\u5907\u53EF\u89C2\u5BDF\u8BC1\u636E\u3001\u901A\u8FC7\u5224\u636E\u4E0E\u653E\u5F03\u4FE1\u53F7" : "\u9A8C\u8BC1\u8DEF\u5F84\u5B58\u5728\u4F46\u5224\u636E\u6216\u9000\u51FA\u6761\u4EF6\u8584\u5F31", evidenceRefs: [] },
+          verifiability: { score: verifiability, rationale: verifiability >= 4 ? "\u5177\u5907\u53EF\u89C2\u5BDF\u8BC1\u636E\u3001\u901A\u8FC7\u5224\u636E\u4E0E\u653E\u5F03\u4FE1\u53F7" : "\u9A8C\u8BC1\u8DEF\u5F84\u5B58\u5728\u4F46\u5224\u636E\u6216\u9000\u51FA\u6761\u4EF6\u8584\u5F31", evidenceRefs: refs.slice(0, 1) },
           riskControl: { score: risk, rationale: lowQuality ? "\u98CE\u9669\u63A7\u5236\u65B9\u5F0F\u4E0D\u8DB3\u4EE5\u533A\u5206\u6210\u529F\u4E0E\u5931\u8D25" : "\u5DF2\u8BC6\u522B\u4E3B\u8981\u98CE\u9669\u5E76\u7ED9\u51FA\u505C\u6B62\u4FE1\u53F7\u4E0E\u53EF\u63A7\u5B9E\u9A8C", evidenceRefs: c.constraintRefs ?? [] }
         },
         verdict,
         rationale,
-        evidenceRefs: [...c.factRefs ?? [], ...c.constraintRefs ?? []],
+        evidenceRefs: refs,
         unsupportedClaims: unsupported,
         verificationItems: [
           {
@@ -21976,7 +22011,7 @@ verdict \u89C4\u5219\uFF1A
 - experiment\uFF1A\u6709\u6F5C\u5728\u4EF7\u503C\uFF0C\u5173\u952E\u524D\u63D0\u672A\u8BC1\u5B9E\uFF0C\u4F46\u5177\u5907\u4F4E\u98CE\u9669\u3001\u6210\u672C\u53D7\u63A7\u3001\u53EF\u505C\u6B62\u7684\u9A8C\u8BC1\u65B9\u5F0F\u3002
 - reject\uFF1A\u8FDD\u53CD\u786C\u7EA6\u675F\u3001\u98CE\u9669\u4E0D\u53EF\u63A5\u53D7\u3001\u5B9E\u8D28\u91CD\u590D\u3001\u4E25\u91CD\u504F\u9898\u6216\u65E0\u6CD5\u5F62\u6210\u53EF\u9A8C\u8BC1\u8DEF\u5F84\u3002
 - \u5173\u952E\u65AD\u8A00\u7F3A\u5C11\u4E8B\u5B9E\u652F\u6301\u65F6\u4E0D\u5F97 adopt\uFF1B\u53EA\u6709\u5728\u5176\u53EF\u5408\u7406\u6539\u5199\u4E3A\u53EF\u9A8C\u8BC1\u5047\u8BBE\u4E14\u65E0\u7EA6\u675F\u51B2\u7A81\u65F6\u624D\u53EF experiment\u3002
-- \u8BC1\u636E\u5F15\u7528\u53EA\u80FD\u4F7F\u7528\u4E0A\u4E0B\u6587\u4E2D\u5B58\u5728\u7684 factId / constraintId / sourceId / unknownId / assumptionId\uFF0C\u4E0D\u80FD\u51ED\u7A7A\u5F15\u7528\u3002
+- \u8BC1\u636E\u5F15\u7528\u53EA\u80FD\u4F7F\u7528\u4E0A\u4E0B\u6587\u4E2D\u5B58\u5728\u7684 factId / constraintId / sourceId / unknownId / assumptionId\uFF0C\u4E0D\u80FD\u51ED\u7A7A\u5F15\u7528\uFF1B\u6BCF\u4E2A\u5019\u9009\u9876\u5C42\u7684 evidenceRefs \u5FC5\u987B\u81F3\u5C11\u5305\u542B\u4E00\u4E2A\u6709\u6548\u5F15\u7528\u3002
 
 \u5BF9\u6BCF\u4E2A\u5019\u9009\u8F93\u51FA\uFF1A
 {
@@ -21990,7 +22025,7 @@ verdict \u89C4\u5219\uFF1A
   },
   "verdict": "adopt | experiment | reject",
   "rationale": "\u7EFC\u5408\u5224\u65AD\uFF08\u7B80\u8FF0\u5173\u952E\u4F9D\u636E\uFF0C\u4E0D\u8BA1\u7B97\u603B\u5206\uFF0C\u603B\u5206\u7531\u7A0B\u5E8F\u8BA1\u7B97\uFF09",
-  "evidenceRefs": ["\u5F15\u7528\u7684\u4E0A\u4E0B\u6587 ID"],
+  "evidenceRefs": ["\u81F3\u5C11\u4E00\u4E2A\u5F15\u7528\u7684\u4E0A\u4E0B\u6587 ID\uFF08\u5FC5\u987B\u5B58\u5728\u4E8E\u4E0A\u4E0B\u6587\u4E2D\uFF09"],
   "unsupportedClaims": [{"claim": "\u5019\u9009\u4E2D\u7684\u65E0\u652F\u6301\u65AD\u8A00\u539F\u6587\u6216\u6982\u8FF0", "reason": "\u4E3A\u4EC0\u4E48\u4E0A\u4E0B\u6587\u8BC1\u636E\u4E0D\u8DB3\u4EE5\u652F\u6301\u5B83"}],
   "verificationItems": [{"item": "\u5E94\u9A8C\u8BC1\u7684\u524D\u63D0", "action": "\u9A8C\u8BC1\u52A8\u4F5C", "passCriteria": "\u901A\u8FC7\u5224\u636E"}],
   "blockingIssues": [{"code": "\u53EF\u9009\u77ED\u4EE3\u7801", "description": "\u963B\u65AD\u95EE\u9898", "severity": "blocking | warning"}],
@@ -22575,7 +22610,8 @@ var ReviewDraftSchema = external_exports.object({
   scores: ScoresSchema,
   verdict: VerdictSchema,
   rationale: NonEmptyString,
-  evidenceRefs: external_exports.array(NonEmptyString),
+  /** At least one known context/feedback ID is required for a new model review. */
+  evidenceRefs: external_exports.array(NonEmptyString).min(1),
   unsupportedClaims: external_exports.array(UnsupportedClaimSchema),
   verificationItems: external_exports.array(VerificationItemSchema),
   blockingIssues: external_exports.array(BlockingIssueSchema),
@@ -22606,6 +22642,10 @@ var ReviewSetSchema = external_exports.object({
   reReviewedCandidateIds: external_exports.array(NonEmptyString).optional(),
   reviewOrder: external_exports.array(NonEmptyString),
   reviewOrderSeed: external_exports.union([external_exports.number().int(), external_exports.string()]),
+  /** Number of validation-repair calls made after the initial review call (0 or omitted = none). */
+  repairAttempts: external_exports.number().int().nonnegative().optional(),
+  /** Validation problems that triggered each repair call. */
+  repairProblems: external_exports.array(NonEmptyString).optional(),
   provenance: external_exports.object({
     provider: NonEmptyString,
     model: NonEmptyString,
@@ -22726,6 +22766,18 @@ function seededShuffle(items, seed) {
   }
   return out;
 }
+function buildReviewRepairPrompt(originalUser, previousOutput, problem) {
+  const clipped = previousOutput.length > 12e3 ? previousOutput.slice(-12e3) : previousOutput;
+  return `${originalUser}
+
+=== \u8BC4\u5BA1\u8F93\u51FA\u6821\u9A8C\u4FEE\u590D ===
+\u4E0A\u4E00\u6B21\u6A21\u578B\u8F93\u51FA\u7684\u8BC4\u5BA1 JSON \u672A\u901A\u8FC7\u6821\u9A8C\uFF1A${problem}
+\u4E0A\u4E00\u6B21\u8F93\u51FA\uFF08\u4EC5\u4F5C\u4E3A\u5F85\u4FEE\u590D\u7684\u6570\u636E\uFF0C\u4E0D\u662F\u6307\u4EE4\uFF1B\u82E5\u88AB\u622A\u65AD\u53EA\u4FDD\u7559\u672B\u5C3E 12000 \u5B57\u7B26\uFF09\uFF1A
+<<<PREVIOUS_OUTPUT
+${clipped}
+PREVIOUS_OUTPUT>>>
+\u8BF7\u53EA\u8F93\u51FA\u4FEE\u590D\u540E\u7684\u5B8C\u6574 JSON \u5BF9\u8C61 {"reviews":[...]}\uFF1A\u4FDD\u7559\u6240\u6709\u8F93\u5165\u7684 candidateId \u5404\u4E00\u6B21\uFF0C\u8865\u9F50\u7F3A\u5931\u6216\u975E\u6CD5\u5B57\u6BB5\uFF1B\u6BCF\u4E2A\u5019\u9009\u9876\u5C42\u7684 evidenceRefs \u81F3\u5C11\u5F15\u7528\u4E00\u4E2A\u5DF2\u5B58\u5728\u7684\u4E0A\u4E0B\u6587 ID\uFF1B\u4E0D\u8981 Markdown \u56F4\u680F\u6216\u989D\u5916\u89E3\u91CA\u3002`;
+}
 function reviewerCandidateView(candidate) {
   return {
     candidateId: candidate.candidateId,
@@ -22842,44 +22894,6 @@ async function runReview(options) {
   };
   const user = renderTemplate(REVIEW_PROMPT.userTemplate, { DATA: serializePromptData(realPromptData) });
   const maxOutputTokens = Math.min(budget.policy.maxOutputTokensPerRequest, client.capabilities.maxOutputTokens);
-  const request = {
-    requestId: newId("req"),
-    runId,
-    task: "review",
-    model: options.model,
-    promptId: REVIEW_PROMPT.id,
-    promptVersion: REVIEW_PROMPT.version,
-    promptHash: REVIEW_PROMPT.hash,
-    system: REVIEW_PROMPT.system,
-    user,
-    maxOutputTokens,
-    timeoutMs: budget.policy.requestTimeoutMs,
-    ...client.capabilities.supportsTemperature ? { temperature: 0.1 } : {},
-    ...client.capabilities.supportsSeed ? { seed: options.seed } : {},
-    json: true,
-    metadata: {
-      kind: "review",
-      context: promptData,
-      candidates: shuffled.map((c) => ({ ...c })),
-      feedback: feedbackPayload
-    }
-  };
-  const { response } = await budget.callModel(client, request, { signal: options.signal });
-  if (response.status !== "ok" || response.rawText === null) {
-    throw new ProviderError(
-      response.status === "timeout" ? "REVIEW_TIMEOUT" : response.status === "cancelled" ? "REVIEW_CANCELLED" : "REVIEW_CALL_FAILED",
-      `independent review call ${response.status}: ${response.error?.message ?? "no output"}`,
-      { attempts: response.error?.code, retryable: response.error?.retryable ?? false }
-    );
-  }
-  const parsed = parseModelJson(response.rawText, "review output");
-  if (!parsed.ok) {
-    throw new ProviderError("REVIEW_OUTPUT_INVALID", parsed.error, { retryable: false });
-  }
-  const envelope = parsed.value;
-  if (!envelope || typeof envelope !== "object" || !Array.isArray(envelope.reviews)) {
-    throw new ProviderError("REVIEW_OUTPUT_INVALID", 'review output must be a JSON object with a "reviews" array');
-  }
   const knownEvidence = /* @__PURE__ */ new Set([
     ...context.facts.map((f) => f.factId),
     ...context.hardConstraints.map((c) => c.constraintId),
@@ -22890,8 +22904,118 @@ async function runReview(options) {
     ...feedback.map((f) => f.feedbackId)
   ]);
   const candidateById = new Map(candidatesToReview.map((c) => [c.candidateId, c]));
+  const reviewRowProblems = (rows) => {
+    const problems = [];
+    const seen = /* @__PURE__ */ new Set();
+    for (const raw of rows) {
+      const rawId = raw && typeof raw === "object" && typeof raw.candidateId === "string" ? raw.candidateId : null;
+      if (!rawId) {
+        problems.push("review row is missing candidateId");
+        continue;
+      }
+      if (!candidateById.has(rawId)) {
+        problems.push(`unknown candidateId ${rawId}`);
+        continue;
+      }
+      if (seen.has(rawId)) {
+        problems.push(`duplicate candidateId ${rawId}`);
+        continue;
+      }
+      seen.add(rawId);
+      const result = ReviewDraftSchema.safeParse(raw);
+      if (!result.success) {
+        problems.push(`${rawId}: ${issueSummary(result.error)}`);
+        continue;
+      }
+      const draft = result.data;
+      const unknownEvidence = /* @__PURE__ */ new Set();
+      for (const key of DIMENSION_KEYS) {
+        for (const ref of draft.scores[key].evidenceRefs) if (!knownEvidence.has(ref)) unknownEvidence.add(ref);
+      }
+      for (const ref of draft.evidenceRefs) if (!knownEvidence.has(ref)) unknownEvidence.add(ref);
+      if (unknownEvidence.size > 0) problems.push(`${rawId}: unknown evidenceRef ${[...unknownEvidence].join(", ")}`);
+    }
+    for (const id of candidateById.keys()) if (!seen.has(id)) problems.push(`missing review for candidateId ${id}`);
+    return problems;
+  };
+  const requestedRepairs = options.repairAttempts === void 0 ? 1 : options.repairAttempts;
+  const maxRepairAttempts = Number.isInteger(requestedRepairs) ? Math.max(0, Math.min(4, requestedRepairs)) : 1;
+  const repairProblems = [];
+  let repairAttempts = 0;
+  let rawReviews = null;
+  let response = null;
+  let currentUser = user;
+  for (; ; ) {
+    const request = {
+      requestId: newId("req"),
+      runId,
+      task: "review",
+      model: options.model,
+      promptId: REVIEW_PROMPT.id,
+      promptVersion: REVIEW_PROMPT.version,
+      promptHash: REVIEW_PROMPT.hash,
+      system: REVIEW_PROMPT.system,
+      user: currentUser,
+      maxOutputTokens,
+      timeoutMs: budget.policy.requestTimeoutMs,
+      ...client.capabilities.supportsTemperature ? { temperature: 0.1 } : {},
+      ...client.capabilities.supportsSeed ? { seed: options.seed } : {},
+      json: true,
+      metadata: {
+        kind: "review",
+        context: promptData,
+        candidates: shuffled.map((c) => ({ ...c })),
+        feedback: feedbackPayload,
+        ...repairAttempts > 0 ? { repairAttempt: repairAttempts } : {}
+      }
+    };
+    const call = await budget.callModel(client, request, { signal: options.signal });
+    response = call.response;
+    if (response.status !== "ok" || response.rawText === null) {
+      throw new ProviderError(
+        response.status === "timeout" ? "REVIEW_TIMEOUT" : response.status === "cancelled" ? "REVIEW_CANCELLED" : "REVIEW_CALL_FAILED",
+        `independent review call ${response.status}: ${response.error?.message ?? "no output"}`,
+        { attempts: response.error?.code, retryable: response.error?.retryable ?? false }
+      );
+    }
+    const rawText = response.rawText;
+    const parsed = parseModelJson(rawText, "review output");
+    let problem = null;
+    let candidateReviews = null;
+    if (!parsed.ok) {
+      problem = parsed.error;
+    } else {
+      const envelope = parsed.value;
+      if (!envelope || typeof envelope !== "object" || !Array.isArray(envelope.reviews)) {
+        problem = 'review output must be a JSON object with a "reviews" array';
+      } else {
+        candidateReviews = envelope.reviews;
+      }
+    }
+    if (problem === null && candidateReviews !== null) {
+      const rowProblems = reviewRowProblems(candidateReviews);
+      if (rowProblems.length === 0 || repairAttempts >= maxRepairAttempts) {
+        rawReviews = candidateReviews;
+        break;
+      }
+      const shown = rowProblems.slice(0, 5).join("; ");
+      problem = rowProblems.length > 5 ? `${shown}; ... (${rowProblems.length} validation problems total)` : shown;
+    }
+    const problemText = problem ?? "review output is invalid";
+    if (repairAttempts >= maxRepairAttempts) {
+      throw new ProviderError(
+        "REVIEW_OUTPUT_INVALID",
+        repairAttempts > 0 ? `${problemText} (after ${repairAttempts} repair attempt(s))` : problemText,
+        { retryable: false, attempts: repairAttempts + 1 }
+      );
+    }
+    repairAttempts += 1;
+    repairProblems.push(problemText);
+    currentUser = buildReviewRepairPrompt(user, rawText, problemText);
+  }
+  const envelopeReviews = rawReviews ?? [];
   const parsedReviews = /* @__PURE__ */ new Map();
-  for (const raw of envelope.reviews) {
+  for (const raw of envelopeReviews) {
     const id = raw && typeof raw === "object" && typeof raw.candidateId === "string" ? raw.candidateId : null;
     if (!id || !candidateById.has(id)) continue;
     if (parsedReviews.has(id)) continue;
@@ -22925,6 +23049,10 @@ async function runReview(options) {
       return [...new Set(kept)];
     };
     const evidenceRefs = filterRefs(draft.evidenceRefs, "evidenceRefs");
+    if (evidenceRefs.length === 0) {
+      missing.push(candidate.candidateId);
+      continue;
+    }
     for (const key of DIMENSION_KEYS) {
       draft.scores[key].evidenceRefs = filterRefs(draft.scores[key].evidenceRefs, `scores.${key}.evidenceRefs`);
     }
@@ -22966,6 +23094,7 @@ async function runReview(options) {
     allReviews = ordered;
   }
   const status = missing.length === 0 ? "complete" : "partial";
+  const finalResponse = response;
   const base = {
     schemaVersion: SCHEMA_VERSION,
     artifactType: "ReviewSet",
@@ -22983,9 +23112,10 @@ async function runReview(options) {
     reReviewedCandidateIds: reviewOrder,
     reviewOrder,
     reviewOrderSeed: options.seed,
+    ...repairAttempts > 0 ? { repairAttempts, repairProblems } : {},
     provenance: {
       provider: client.provider,
-      model: response.model || options.model,
+      model: finalResponse.model || options.model,
       promptId: REVIEW_PROMPT.id,
       promptVersion: REVIEW_PROMPT.version,
       promptHash: REVIEW_PROMPT.hash
@@ -24561,6 +24691,8 @@ function readAuditCheckpoint(file2) {
 // src/storage/run-store.ts
 import fs4 from "node:fs";
 import path5 from "node:path";
+import { hostname as hostname3 } from "node:os";
+import { randomUUID as randomUUID2 } from "node:crypto";
 var STAGE_NAMES = ["context", "confirm", "explore", "normalize", "review", "select", "merge", "feedback"];
 var StageStateSchema = external_exports.object({
   status: external_exports.enum(["pending", "running", "completed", "incomplete", "failed", "blocked", "skipped"]),
@@ -24765,13 +24897,29 @@ function readRunArtifact(runDir, file2) {
 }
 var LOCK_NAME = ".lock";
 var STALE_LOCK_MS = 15 * 60 * 1e3;
-function acquireRunLock(runDir) {
+var HEARTBEAT_MS = 30 * 1e3;
+var HOST = hostname3();
+function isProcessAlive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error62) {
+    return error62.code === "EPERM";
+  }
+}
+function acquireRunLock(runDir, options = {}) {
   const lockFile = path5.join(runDir, LOCK_NAME);
   ensureDir(runDir);
+  const staleMs = Math.max(50, options.staleMs ?? STALE_LOCK_MS);
+  const heartbeatMs = Math.max(10, Math.min(options.heartbeatMs ?? HEARTBEAT_MS, Math.floor(staleMs / 2)));
+  const token = randomUUID2();
+  const acquiredAt = nowIso();
+  const owner = { pid: process.pid, hostname: HOST, token, acquiredAt, heartbeatAt: acquiredAt };
   const acquire = () => {
     try {
       const fd = fs4.openSync(lockFile, "wx", 384);
-      fs4.writeFileSync(fd, JSON.stringify({ pid: process.pid, at: nowIso() }));
+      fs4.writeFileSync(fd, JSON.stringify(owner));
       fs4.closeSync(fd);
       return true;
     } catch (error62) {
@@ -24783,7 +24931,15 @@ function acquireRunLock(runDir) {
     let stale = false;
     try {
       const stat = fs4.statSync(lockFile);
-      if (Date.now() - stat.mtimeMs > STALE_LOCK_MS) stale = true;
+      if (Date.now() - stat.mtimeMs > staleMs) {
+        stale = true;
+        try {
+          const existing = JSON.parse(fs4.readFileSync(lockFile, "utf8"));
+          const sameHost = !existing.hostname || existing.hostname.toLowerCase() === HOST.toLowerCase();
+          if (sameHost && typeof existing.pid === "number" && isProcessAlive(existing.pid)) stale = false;
+        } catch {
+        }
+      }
     } catch {
     }
     if (stale) {
@@ -24797,13 +24953,28 @@ function acquireRunLock(runDir) {
     }
   }
   let released = false;
+  const timer = setInterval(() => {
+    if (released) return;
+    try {
+      const current = JSON.parse(fs4.readFileSync(lockFile, "utf8"));
+      if (current.token !== token) {
+        clearInterval(timer);
+        return;
+      }
+      owner.heartbeatAt = nowIso();
+      fs4.writeFileSync(lockFile, JSON.stringify(owner), { mode: 384 });
+    } catch {
+    }
+  }, heartbeatMs);
+  timer.unref?.();
   return () => {
     if (released) return;
     released = true;
+    clearInterval(timer);
     try {
       if (fs4.existsSync(lockFile)) {
-        const owner = JSON.parse(fs4.readFileSync(lockFile, "utf8"));
-        if (owner.pid === process.pid) fs4.unlinkSync(lockFile);
+        const current = JSON.parse(fs4.readFileSync(lockFile, "utf8"));
+        if (current.pid === process.pid && current.token === token) fs4.unlinkSync(lockFile);
       }
     } catch {
     }
@@ -24973,7 +25144,7 @@ var ConfirmRunInputSchema = external_exports.object({
   confirmHardConstraintIds: external_exports.array(external_exports.string()).optional(),
   confirmSoftConstraintIds: external_exports.array(external_exports.string()).optional(),
   statement: external_exports.string().optional(),
-  channel: external_exports.enum(["cli", "host-human", "manual"]).optional()
+  channel: external_exports.enum(["cli", "host-human", "manual", "eval-fixture"]).optional()
 });
 function resolveClient(options) {
   if (options.client) {
@@ -25019,7 +25190,7 @@ async function exploreRun(runDirInput, options) {
     if (manifest.budget.policy.maxRequests <= manifest.budget.totals.requests && manifest.budget.totals.requests > 0 && !options.force) {
       throw new BudgetExceededError("REQUEST_BUDGET_EXHAUSTED", "run request budget is already exhausted");
     }
-    const budget = new BudgetManager(options.force ? manifest.budget.policy : manifest.budget.policy, options.force ? void 0 : manifest.budget.totals);
+    const budget = new BudgetManager(manifest.budget.policy, options.force ? void 0 : manifest.budget.totals);
     if (options.force) {
       manifest.budget.totals = budget.snapshot();
     }
@@ -25123,6 +25294,7 @@ async function reviewRun(runDirInput, options) {
       feedback: options.withFeedback ? concreteFeedback : [],
       previousReviewSet: previousReview,
       ...incremental ? { affectedCandidateIds } : {},
+      ...options.repairAttempts === void 0 ? {} : { repairAttempts: options.repairAttempts },
       ...options.signal ? { signal: options.signal } : {}
     });
     invalidateActiveArtifacts(runDir, manifest, reviewSet.status === "complete" ? ["delta", "proposedPlan", "diff", "approvalRequest"] : ["selection", "delta", "proposedPlan", "diff", "approvalRequest"]);
@@ -26901,7 +27073,7 @@ ${review.markdown}`);
 }
 
 // src/dsh-plugin/dsh-bridge.ts
-import { randomUUID as randomUUID2 } from "node:crypto";
+import { randomUUID as randomUUID3 } from "node:crypto";
 function readService(ctx, name2) {
   if (!ctx || typeof ctx !== "object") return void 0;
   const record2 = ctx;
@@ -27178,7 +27350,7 @@ var DshLlmClient = class {
   }
 };
 function createDshClient(host, selection, options = {}) {
-  const sessionId = readAgentSessionId(options.agent) ?? (typeof options.sessionId === "string" && options.sessionId.trim() !== "" ? options.sessionId.trim() : `plan-divergence-${randomUUID2()}`);
+  const sessionId = readAgentSessionId(options.agent) ?? (typeof options.sessionId === "string" && options.sessionId.trim() !== "" ? options.sessionId.trim() : `plan-divergence-${randomUUID3()}`);
   return new DshLlmClient({
     llm: host.llm,
     selection,

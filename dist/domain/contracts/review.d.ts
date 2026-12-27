@@ -267,6 +267,8 @@ export declare const ReviewSetSchema: z.ZodObject<{
     reReviewedCandidateIds: z.ZodOptional<z.ZodArray<z.ZodString>>;
     reviewOrder: z.ZodArray<z.ZodString>;
     reviewOrderSeed: z.ZodUnion<readonly [z.ZodNumber, z.ZodString]>;
+    repairAttempts: z.ZodOptional<z.ZodNumber>;
+    repairProblems: z.ZodOptional<z.ZodArray<z.ZodString>>;
     provenance: z.ZodObject<{
         provider: z.ZodString;
         model: z.ZodString;

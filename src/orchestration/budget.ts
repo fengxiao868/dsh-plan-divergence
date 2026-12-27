@@ -226,7 +226,7 @@ export class BudgetManager {
           usage: { inputTokens: null, outputTokens: null, totalTokens: null, source: 'unavailable' },
           model: request.model,
           latencyMs: Date.now() - started,
-          error: { code: timedOut ? 'TIMEOUT' : 'PROVIDER_EXCEPTION', message: (error as Error).message ?? 'provider call failed', retryable: !timedOut ? true : true },
+          error: { code: timedOut ? 'TIMEOUT' : 'PROVIDER_EXCEPTION', message: (error as Error).message ?? 'provider call failed', retryable: true },
         }
       } finally {
         clearTimeout(timer)

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import path from 'node:path';
+import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { Command } from 'commander';
 import { ExitCode, PlanDivergenceError, ValidationError, toErrorPayload } from '../domain/shared/errors.js';
@@ -7,8 +8,9 @@ import { inspectApplyBundle, requestAndApplyPlanDelta } from './index.js';
 function print(value) {
     process.stdout.write(`${JSON.stringify(value, null, 2)}\n`);
 }
+const packageVersion = JSON.parse(fs.readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version ?? '0.0.0';
 const program = new Command();
-program.name('plan-divergence-apply').description('独立可信应用边界：审阅已校验的 PlanDelta 与 Diff，并在注入的可信人工批准权威下应用。普通生成 CLI 与 DSH 插件工具不暴露本能力。').version('0.1.0');
+program.name('plan-divergence-apply').description('独立可信应用边界：审阅已校验的 PlanDelta 与 Diff，并在注入的可信人工批准权威下应用。普通生成 CLI 与 DSH 插件工具不暴露本能力。').version(packageVersion);
 program.command('inspect')
     .description('Verify hashes of a pending run bundle and print the approval summary and Diff (read-only)')
     .requiredOption('--run <dir>', 'run directory')

@@ -314,8 +314,15 @@ function mockReview(meta: MetadataLike, ctx: PromptContextData | null): unknown 
   }>
   const feedback = (meta.feedback ?? []) as Array<{ candidateId?: string; assumptionId?: string | null; status?: string; feedbackId?: string }>
   const unknown = ctx?.unknowns?.[0]
+  const fallbackRefs = [
+    ctx?.facts?.[0]?.factId,
+    ctx?.hardConstraints?.[0]?.constraintId,
+    ctx?.sources?.[0]?.sourceId,
+    ctx?.unknowns?.[0]?.unknownId,
+  ].filter((ref): ref is string => typeof ref === 'string' && ref.length > 0)
   return {
     reviews: candidates.map((c, i) => {
+      const refs = [...new Set([...(c.factRefs ?? []), ...(c.constraintRefs ?? []), ...fallbackRefs])]
       const fb = feedback.filter((f) => f.candidateId === c.candidateId)
       const refuted = fb.some((f) => f.status === 'refuted')
       const supported = fb.some((f) => f.status === 'supported')
@@ -354,14 +361,14 @@ function mockReview(meta: MetadataLike, ctx: PromptContextData | null): unknown 
         candidateId: c.candidateId ?? `unknown_${i}`,
         scores: {
           goalAlignment: { score: goal, rationale: `候选《${c.title ?? ''}》与项目目标的对齐程度评估`, evidenceRefs: c.factRefs ?? [] },
-          novelty: { score: novelty, rationale: lowQuality ? '机制接近默认思路，缺少实质区别' : `来自「${STRATEGY_PREFIX[strategy] ?? strategy}」策略，核心机制与同批候选存在可识别差异`, evidenceRefs: [] },
+          novelty: { score: novelty, rationale: lowQuality ? '机制接近默认思路，缺少实质区别' : `来自「${STRATEGY_PREFIX[strategy] ?? strategy}」策略，核心机制与同批候选存在可识别差异`, evidenceRefs: refs.slice(0, 1) },
           feasibility: { score: feasibility, rationale: supported ? '人工反馈提供支持性证据' : refuted ? '人工反馈否定了关键前提' : '关键前提可通过最小实验验证，现有证据尚不充分', evidenceRefs: c.factRefs ?? [] },
-          verifiability: { score: verifiability, rationale: verifiability >= 4 ? '具备可观察证据、通过判据与放弃信号' : '验证路径存在但判据或退出条件薄弱', evidenceRefs: [] },
+          verifiability: { score: verifiability, rationale: verifiability >= 4 ? '具备可观察证据、通过判据与放弃信号' : '验证路径存在但判据或退出条件薄弱', evidenceRefs: refs.slice(0, 1) },
           riskControl: { score: risk, rationale: lowQuality ? '风险控制方式不足以区分成功与失败' : '已识别主要风险并给出停止信号与可控实验', evidenceRefs: c.constraintRefs ?? [] },
         },
         verdict,
         rationale,
-        evidenceRefs: [...(c.factRefs ?? []), ...(c.constraintRefs ?? [])],
+        evidenceRefs: refs,
         unsupportedClaims: unsupported,
         verificationItems: [
           {

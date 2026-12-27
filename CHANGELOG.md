@@ -2,6 +2,22 @@
 
 本项目遵循语义化版本（`MAJOR.MINOR.PATCH`）。
 
+## [0.1.2] - 2026-12-27
+
+### 修复
+
+- **跨平台路径约束**：在 Linux/macOS 上也拒绝 Windows 盘符、UNC 绝对路径与反斜杠 `..\` 逃逸写法；修复 Ubuntu CI 中 `tests/storage-security.test.ts` 因 `D:\outside\x.txt` 未被识别而失败的路径约束缺口。CI 矩阵新增 Windows（Node 24）与原 Ubuntu（Node 22/24）一起验证。
+- **评审输出修复与证据要求**：评审 JSON 解析、结构或逐行校验失败时默认追加一次修复调用（`--repair-attempts` 可设为 0–4，实际次数与问题记入 `ReviewSet`）；模型评审草稿的顶层 `evidenceRefs` 至少需要一个有效上下文/反馈 ID，过滤后无任何有效引用的候选不进入选择。修复了逐行校验问题被忽略的缺陷。
+- **运行锁**：锁持有期间每 30 秒续期心跳，15 分钟无心跳才判陈旧，本机所有者为存活进程时不抢占；释放只删除自己的 token。文档与实现统一为 15 分钟。
+- **其他**：清理三处死代码/自反比较；修正 `tests/shared.test.ts` 偶发跨毫秒时间戳断言；`plan-divergence version` 改为读取包版本。
+
+### 工程与文档
+
+- `package.json` 新增 `prepack`，`npm pack`/`npm publish` 前自动重新构建 `dist` 与导出产物。
+- 覆盖率统计全部 `src/**/*.ts`（仅排除声明式 `src/domain/contracts/**` 与 SDK barrel `src/index.ts`），把 CLI、creative、evals、trusted-apply 与 dsh-plugin 纳入分母；全量口径 Statements 88.72% / Branches 76.49% / Functions 90.38% / Lines 91.72%，门槛为 85%/75%/85%/85%。
+- Public README 补充源码构建、验证、`cordis.patch.yml` 配置落点、DSH profile 目录与 `runsDir`；明确 A/B/C 评测当前仅为 mock 冒烟、mock 分数不可作为质量证据；明确 CLI 确认是工作流门禁而非身份认证，评测夹具确认渠道标记为 `eval-fixture`。
+- 14 个测试文件、158 项测试全部通过。
+
 ## [0.1.1] - 2026-12-27
 
 ### 新增

@@ -48,6 +48,7 @@ export declare const ConfirmRunInputSchema: z.ZodObject<{
         manual: "manual";
         cli: "cli";
         "host-human": "host-human";
+        "eval-fixture": "eval-fixture";
     }>>;
 }, z.core.$strip>;
 export type ConfirmRunInput = z.infer<typeof ConfirmRunInputSchema>;
@@ -91,6 +92,8 @@ export interface ReviewOptions extends ModelStageOptions {
     /** With withFeedback: re-review every candidate instead of only feedback-affected ones. */
     fullReview?: boolean;
     force?: boolean;
+    /** Maximum validation-repair calls after the initial review call (default 1, capped at 4). */
+    repairAttempts?: number;
 }
 export interface ReviewResult {
     runDir: string;

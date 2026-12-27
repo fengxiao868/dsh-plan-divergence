@@ -19,6 +19,7 @@ export declare const ContextConfirmationSchema: z.ZodObject<{
         manual: "manual";
         cli: "cli";
         "host-human": "host-human";
+        "eval-fixture": "eval-fixture";
     }>;
     statement: z.ZodString;
 }, z.core.$strip>;
@@ -142,6 +143,7 @@ export declare const ContextSnapshotSchema: z.ZodObject<{
             manual: "manual";
             cli: "cli";
             "host-human": "host-human";
+            "eval-fixture": "eval-fixture";
         }>;
         statement: z.ZodString;
     }, z.core.$strip>>;
@@ -253,6 +255,7 @@ export declare const ConfirmContextOptionsSchema: z.ZodObject<{
         manual: "manual";
         cli: "cli";
         "host-human": "host-human";
+        "eval-fixture": "eval-fixture";
     }>>;
     statement: z.ZodOptional<z.ZodString>;
     approveAll: z.ZodDefault<z.ZodBoolean>;

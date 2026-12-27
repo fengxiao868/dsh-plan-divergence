@@ -26,6 +26,8 @@ export interface RunReviewOptions {
      * context and candidate set; unaffected reviews are carried forward.
      */
     affectedCandidateIds?: string[];
+    /** Maximum validation-repair calls after the initial review call (default 1, capped at 4). */
+    repairAttempts?: number;
     signal?: AbortSignal;
 }
 /** Only the public fields a reviewer may see; strategyId and generator provenance are withheld to reduce bias. */

@@ -1,6 +1,6 @@
 {
   "name": "dsh-plan-divergence",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "PlanDivergence design lab and planning engine for DeepSeek Harness: a multi-mode design workbench with optional AI review, plus controlled plan divergence, independent review and human-gated plan deltas.",
   "license": "MIT",
   "type": "module",
@@ -84,6 +84,7 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json && node scripts/build-plugin.mjs && node scripts/export-prompts.mjs && node scripts/export-schemas.mjs",
+    "prepack": "npm run build",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",

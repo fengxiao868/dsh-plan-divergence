@@ -1,5 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { hostname } from 'node:os';
+import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { BudgetPolicySchema, BudgetTotalsSchema, emptyBudgetTotals, defaultBudgetPolicy, } from '../domain/contracts/budget.js';
 import { HashSchema, IsoDateSchema, NonEmptyString, SCHEMA_VERSION, SchemaVersionSchema } from '../domain/contracts/primitives.js';
@@ -226,14 +228,37 @@ export function readRunArtifact(runDir, file) {
 }
 const LOCK_NAME = '.lock';
 const STALE_LOCK_MS = 15 * 60 * 1000;
-/** Exclusive per-run mutation lock. A stale lock older than 15 minutes is reclaimed once. */
-export function acquireRunLock(runDir) {
+const HEARTBEAT_MS = 30 * 1000;
+const HOST = hostname();
+function isProcessAlive(pid) {
+    if (!Number.isInteger(pid) || pid <= 0)
+        return false;
+    try {
+        process.kill(pid, 0);
+        return true;
+    }
+    catch (error) {
+        return error.code === 'EPERM';
+    }
+}
+/**
+ * Exclusive per-run mutation lock with heartbeat renewal. A lock is only
+ * reclaimed after STALE_LOCK_MS without a heartbeat, and never while its
+ * recorded process is still alive on this host. The periodic renewal is
+ * unref'd so it does not keep a Node process alive.
+ */
+export function acquireRunLock(runDir, options = {}) {
     const lockFile = path.join(runDir, LOCK_NAME);
     ensureDir(runDir);
+    const staleMs = Math.max(50, options.staleMs ?? STALE_LOCK_MS);
+    const heartbeatMs = Math.max(10, Math.min(options.heartbeatMs ?? HEARTBEAT_MS, Math.floor(staleMs / 2)));
+    const token = randomUUID();
+    const acquiredAt = nowIso();
+    const owner = { pid: process.pid, hostname: HOST, token, acquiredAt, heartbeatAt: acquiredAt };
     const acquire = () => {
         try {
             const fd = fs.openSync(lockFile, 'wx', 0o600);
-            fs.writeFileSync(fd, JSON.stringify({ pid: process.pid, at: nowIso() }));
+            fs.writeFileSync(fd, JSON.stringify(owner));
             fs.closeSync(fd);
             return true;
         }
@@ -247,8 +272,18 @@ export function acquireRunLock(runDir) {
         let stale = false;
         try {
             const stat = fs.statSync(lockFile);
-            if (Date.now() - stat.mtimeMs > STALE_LOCK_MS)
+            if (Date.now() - stat.mtimeMs > staleMs) {
                 stale = true;
+                try {
+                    const existing = JSON.parse(fs.readFileSync(lockFile, 'utf8'));
+                    const sameHost = !existing.hostname || existing.hostname.toLowerCase() === HOST.toLowerCase();
+                    if (sameHost && typeof existing.pid === 'number' && isProcessAlive(existing.pid))
+                        stale = false;
+                }
+                catch {
+                    /* corrupt metadata: fall back to age-based staleness */
+                }
+            }
         }
         catch {
             /* lock disappeared meanwhile */
@@ -268,14 +303,32 @@ export function acquireRunLock(runDir) {
         }
     }
     let released = false;
+    const timer = setInterval(() => {
+        if (released)
+            return;
+        try {
+            const current = JSON.parse(fs.readFileSync(lockFile, 'utf8'));
+            if (current.token !== token) {
+                clearInterval(timer);
+                return;
+            }
+            owner.heartbeatAt = nowIso();
+            fs.writeFileSync(lockFile, JSON.stringify(owner), { mode: 0o600 });
+        }
+        catch {
+            /* lock file removed or unreadable; release() still handles cleanup */
+        }
+    }, heartbeatMs);
+    timer.unref?.();
     return () => {
         if (released)
             return;
         released = true;
+        clearInterval(timer);
         try {
             if (fs.existsSync(lockFile)) {
-                const owner = JSON.parse(fs.readFileSync(lockFile, 'utf8'));
-                if (owner.pid === process.pid)
+                const current = JSON.parse(fs.readFileSync(lockFile, 'utf8'));
+                if (current.pid === process.pid && current.token === token)
                     fs.unlinkSync(lockFile);
             }
         }

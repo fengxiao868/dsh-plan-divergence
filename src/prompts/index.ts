@@ -114,7 +114,7 @@ verdict 规则：
 - experiment：有潜在价值，关键前提未证实，但具备低风险、成本受控、可停止的验证方式。
 - reject：违反硬约束、风险不可接受、实质重复、严重偏题或无法形成可验证路径。
 - 关键断言缺少事实支持时不得 adopt；只有在其可合理改写为可验证假设且无约束冲突时才可 experiment。
-- 证据引用只能使用上下文中存在的 factId / constraintId / sourceId / unknownId / assumptionId，不能凭空引用。
+- 证据引用只能使用上下文中存在的 factId / constraintId / sourceId / unknownId / assumptionId，不能凭空引用；每个候选顶层的 evidenceRefs 必须至少包含一个有效引用。
 
 对每个候选输出：
 {
@@ -128,7 +128,7 @@ verdict 规则：
   },
   "verdict": "adopt | experiment | reject",
   "rationale": "综合判断（简述关键依据，不计算总分，总分由程序计算）",
-  "evidenceRefs": ["引用的上下文 ID"],
+  "evidenceRefs": ["至少一个引用的上下文 ID（必须存在于上下文中）"],
   "unsupportedClaims": [{"claim": "候选中的无支持断言原文或概述", "reason": "为什么上下文证据不足以支持它"}],
   "verificationItems": [{"item": "应验证的前提", "action": "验证动作", "passCriteria": "通过判据"}],
   "blockingIssues": [{"code": "可选短代码", "description": "阻断问题", "severity": "blocking | warning"}],

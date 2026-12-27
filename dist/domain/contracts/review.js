@@ -54,7 +54,8 @@ export const ReviewDraftSchema = z.object({
     scores: ScoresSchema,
     verdict: VerdictSchema,
     rationale: NonEmptyString,
-    evidenceRefs: z.array(NonEmptyString),
+    /** At least one known context/feedback ID is required for a new model review. */
+    evidenceRefs: z.array(NonEmptyString).min(1),
     unsupportedClaims: z.array(UnsupportedClaimSchema),
     verificationItems: z.array(VerificationItemSchema),
     blockingIssues: z.array(BlockingIssueSchema),
@@ -85,6 +86,10 @@ export const ReviewSetSchema = z.object({
     reReviewedCandidateIds: z.array(NonEmptyString).optional(),
     reviewOrder: z.array(NonEmptyString),
     reviewOrderSeed: z.union([z.number().int(), z.string()]),
+    /** Number of validation-repair calls made after the initial review call (0 or omitted = none). */
+    repairAttempts: z.number().int().nonnegative().optional(),
+    /** Validation problems that triggered each repair call. */
+    repairProblems: z.array(NonEmptyString).optional(),
     provenance: z.object({
         provider: NonEmptyString,
         model: NonEmptyString,

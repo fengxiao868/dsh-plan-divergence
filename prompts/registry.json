@@ -26,7 +26,7 @@
     {
       "id": "review.independent",
       "version": "1.0.0",
-      "hash": "183642260f9d7989eaf9d1ece4c5ef22eafad4b678c726cccf505f0838ad5493",
+      "hash": "4021519dd944d1ee18f30bfcee735b5a4be7ded366758689e08f6f7a8c5d0d4c",
       "description": "独立评审与冻结评分表",
       "file": "prompts/review.independent.md"
     },

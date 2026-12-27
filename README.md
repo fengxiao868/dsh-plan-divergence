@@ -32,22 +32,37 @@ PlanDivergence 是一个面向 DeepSeek Harness 的插件：它在侧边栏加�
 ## 安装与使用
 
 - 运行要求：**Node.js ≥ 22**，**DeepSeek Harness `^0.3.0-rc.5`**。
-- 在 DSH 插件市场/插件管理器中安装本插件后，左侧导航会出现 **设计工作台**（英文：Design lab）。
-- 也可以下载本仓库 [GitHub Releases](https://github.com/fengxiao868/dsh-plan-divergence/releases) 中对应版本的预构建 `.tgz`，通过 DSH 插件管理器安装。
-- 打开面板 → 选择设计主题 → 按需修改简报与 AI 审核标准 → 选择保存到哪个工作区 → 生成提案。
+- 在 DSH 插件市场/插件管理器中安装本插件后，左侧导航会出现 **设计工作台**（英文：Design lab）。本地源码或预构建包安装：在 DSH 的 **Plugins → Add plugin** 选择本仓库目录，或下载 [GitHub Releases](https://github.com/fengxiao868/dsh-plan-divergence/releases) 的 `.tgz` 后安装。
+- 从源码构建并验证：
 
-默认配置（`cordis.patch.yml`）：
+```bash
+git clone https://github.com/fengxiao868/dsh-plan-divergence.git
+cd dsh-plan-divergence
+npm ci
+npm run build
+npm run verify
+node dist/cli/index.js version
+```
+
+- 打开设计工作台 → 选择设计主题 → 按需修改简报与 AI 审核标准 → 选择保存到哪个工作区 → 生成提案。
+
+默认配置位于**包根目录的 `cordis.patch.yml`** 的 `config:` 段（源码安装时就是仓库里的这个文件；修改后在 DSH 插件管理器中重新加载插件生效）：
 
 ```yaml
-provider: dsh
-allowRealProviders: false
-maxOutputTokensPerRequest: 16384
-runsDir: .plan-divergence/runs
+- insert:
+    - id: plan-divergence
+      name: dsh-plan-divergence
+      config:
+        provider: dsh
+        allowRealProviders: false
+        maxOutputTokensPerRequest: 16384
+        runsDir: .plan-divergence/runs
 ```
 
 - 默认经 DSH 宿主桥接使用当前模型；宿主缺少 LLM 服务或未选择模型时会明确报错，不会静默回落为 Mock。
 - 独立外部提供方（OpenAI 兼容或 Anthropic 兼容端点）需要提供对应凭据环境变量并显式启用 `allowRealProviders`；可能产生费用，请自行确认预算与数据合规。环境变量模板见 [.env.example](.env.example)。
 - 需要离线演示时，可将插件配置改为 `provider: mock`。
+- 运行产物写到所选工作区的 `runsDir`（默认 `.plan-divergence/runs/`）。DSH 的当前 profile 目录由 `DSH_PROFILE_DIR` 指定，Windows 通常为 `%USERPROFILE%\.dsh\profiles\<profile>`，macOS/Linux 通常为 `~/.dsh/profiles/<profile>`；插件安装记录与依赖在该目录的 `package.json` 中可见。
 
 ## 从源码构建与验证
 
@@ -56,7 +71,7 @@ npm ci
 npm run verify
 ```
 
-`npm run verify` 会依次执行类型检查、覆盖率测试、构建与分发校验（包括插件 bundle 静态检查、提示词哈希与 schema 导出校验）。当前发布版本在 14 个测试文件中通过 154 项测试；自动化测试使用 Mock 与 fake DSH host，不访问外部网络，也不调用真实模型。
+`npm run verify` 会依次执行类型检查、覆盖率测试、构建与分发校验（包括插件 bundle 静态检查、提示词哈希与 schema 导出校验）。当前发布版本在 14 个测试文件中通过 158 项测试；覆盖率统计全部 `src/**/*.ts`（仅排除声明式 `src/domain/contracts/**` 与 SDK barrel `src/index.ts`，包含 CLI、creative、evals、trusted-apply 与 dsh-plugin），门槛为行/语句/函数 85%、分支 75%；自动化测试使用 Mock 与 fake DSH host，不访问外部网络，也不调用真实模型。
 
 CLI、SDK 与工具示例见 [examples/](examples/) 与 [adapters/example-host/](adapters/example-host/)。
 
@@ -68,7 +83,8 @@ CLI、SDK 与工具示例见 [examples/](examples/) 与 [adapters/example-host/]
 - **密钥**：不会写入日志或产物；请勿把真实凭据放入简报、计划或审核标准。模式匹配扫描不能替代完整的 DLP 系统。
 - **本地单机工具**：不是多租户服务，不提供人类身份认证、远程证明或独立安全审计；独立安全评审尚未进行。
 - **AI 审核局限**：AI 审核是两位同源模型的文本评审，不是人类试玩、访谈或市场验证；自定义量表最多 8 条、等权 0–10 分求和，不支持权重或自动决策。
-- **规划模式边界**：Mock 结果不能当作真实模型效果证据；正式评测协议与真实模型质量评估未执行。
+- **规划模式边界**：Mock 结果不能当作真实模型效果证据；`npm run eval` 的 A/B/C 当前只是共享同一 mock 素材池的流程/统计冒烟，mock 分数是确定性公式而非质量测量，任何数字都不可引用为效果结论；正式评测协议与真实模型质量评估未执行。
+- **确认是工作流门禁而非身份认证**：CLI 的 `--confirm-by` / `confirm-context --by` 记录的是调用方自报的确认人；DSH 插件不提供确认上下文的工具动作，`trusted-apply` 只接受宿主注入的 `ApprovalAuthority` 且拒绝 `local-terminal-confirmation`。同权限脚本可以自行调用 CLI 或写运行目录，真正的强制人工批准必须由可信宿主实现审批权威，命令行文本本身不能证明操作者是人。
 
 更多技术说明：[架构说明](docs/architecture.md)、[安全模型](docs/security.md)、[提示词说明](docs/prompts.md)、[安全政策](SECURITY.md)。
 
