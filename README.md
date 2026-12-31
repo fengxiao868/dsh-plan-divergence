@@ -31,7 +31,7 @@ PlanDivergence 是一个面向 DeepSeek Harness 的插件：它在侧边栏加�
 
 ## 安装与使用
 
-- 运行要求：**Node.js ≥ 22**，**DeepSeek Harness `^0.3.0-rc.5`**。
+- 运行要求：**Node.js ≥ 22**，**DeepSeek Harness `^0.3.0-rc.5 || ^0.4.0-rc.2`**（兼容 DSH 0.4 的工作区记录结构）。
 - 在 DSH 插件市场/插件管理器中安装本插件后，左侧导航会出现 **设计工作台**（英文：Design lab）。本地源码或预构建包安装：在 DSH 的 **Plugins → Add plugin** 选择本仓库目录，或下载 [GitHub Releases](https://github.com/fengxiao868/dsh-plan-divergence/releases) 的 `.tgz` 后安装。
 - 从源码构建并验证：
 
@@ -71,7 +71,7 @@ npm ci
 npm run verify
 ```
 
-`npm run verify` 会依次执行 ESLint 静态检查、类型检查、覆盖率测试、构建与分发校验（包括插件 bundle 静态检查、客户端模块契约执行检查、提示词哈希与 schema 导出校验）。当前发布版本在 14 个测试文件中通过 163 项测试；覆盖率统计全部 `src/**/*.ts`（仅排除声明式 `src/domain/contracts/**` 与 SDK barrel `src/index.ts`，包含 CLI、creative、evals、trusted-apply 与 dsh-plugin），门槛为行/语句/函数 85%、分支 75%；自动化测试使用 Mock 与 fake DSH host，不访问外部网络，也不调用真实模型。
+`npm run verify` 会依次执行 ESLint 静态检查、类型检查、覆盖率测试、构建与分发校验（包括插件 bundle 静态检查、客户端模块契约执行检查、提示词哈希与 schema 导出校验）。当前发布版本在 14 个测试文件中通过 164 项测试；覆盖率统计全部 `src/**/*.ts`（仅排除声明式 `src/domain/contracts/**` 与 SDK barrel `src/index.ts`，包含 CLI、creative、evals、trusted-apply 与 dsh-plugin），门槛为行/语句/函数 85%、分支 75%；自动化测试使用 Mock 与 fake DSH host，不访问外部网络，也不调用真实模型。
 
 CLI、SDK 与工具示例见 [examples/](examples/) 与 [adapters/example-host/](adapters/example-host/)。
 

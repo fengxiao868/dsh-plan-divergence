@@ -1,6 +1,6 @@
 {
   "name": "dsh-plan-divergence",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "PlanDivergence design lab and planning engine for DeepSeek Harness: a multi-mode design workbench with optional AI review, plus controlled plan divergence, independent review and human-gated plan deltas.",
   "license": "MIT",
   "type": "module",
@@ -23,7 +23,7 @@
   ],
   "engines": {
     "node": ">=22",
-    "dsh": "^0.3.0-rc.5"
+    "dsh": "^0.3.0-rc.5 || ^0.4.0-rc.2"
   },
   "bin": {
     "plan-divergence": "./dist/cli/index.js",

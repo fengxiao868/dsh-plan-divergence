@@ -35,11 +35,18 @@ interface MinimalToolContext {
 type WorkspaceSource = string | (() => readonly {
     path: string;
 }[]);
+/** DSH 0.4 workspace records carry an environment id; older versions carried `path` directly. */
+interface RegisteredWorkspaceLike {
+    path?: unknown;
+    id?: unknown;
+    defaultEnvironmentId?: unknown;
+}
 interface MinimalInjectedHost {
     workspaceRegistry: {
-        list(): readonly {
-            path: string;
-        }[];
+        list(): readonly RegisteredWorkspaceLike[];
+        environments?: {
+            mainDirectory(id: unknown): string;
+        };
     };
     connection?: {
         fetch?: {

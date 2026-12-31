@@ -615,6 +615,47 @@ describe('Game-design sidebar HTTP route', () => {
     for (const dispose of disposers) dispose()
   })
 
+  it('resolves DSH 0.4 workspace records via workspaceRegistry.environments.mainDirectory', async () => {
+    const root = tempDir('game-route-dsh04-')
+    const registered: Array<{ path: string; fetch: (request: Request) => Promise<Response> }> = []
+    const ctx = {
+      tools: { register: () => () => undefined },
+      effect: (fn: () => (() => void) | void) => fn(),
+      workingDirectory: { ensure: async () => root },
+      inject: (deps: string[], callback: (host: unknown) => void) => {
+        if (!deps.includes('connection')) return
+        callback({
+          workspaceRegistry: {
+            list: () => [{ id: 'ws-1', defaultEnvironmentId: 'env-1', title: 'Demo', sessionIds: [] }],
+            environments: {
+              mainDirectory: (id: unknown) => {
+                if (id === 'env-1') return root
+                throw new Error('unknown environment')
+              },
+            },
+          },
+          connection: { fetch: { register: (route: { path: string; fetch: (request: Request) => Promise<Response> }) => { registered.push(route); return () => undefined } } },
+          effect: (fn: () => (() => void) | void) => { fn(); return () => undefined },
+        })
+      },
+    }
+    apply(ctx as never, { provider: 'mock', allowRealProviders: false })
+    const handler = registered.find((route) => route.path === '/api/plan-divergence/game')!.fetch
+    const ok = await handler(new Request('http://localhost/api/plan-divergence/game', {
+      method: 'POST', body: JSON.stringify({ brief: BRIEF, aiReview: false, workspacePath: root }),
+    }))
+    expect(ok.status).toBe(200)
+    const payload = await ok.json() as { ok: boolean; data: { workspacePath: string; runDir: string } }
+    expect(payload.ok).toBe(true)
+    expect(payload.data.workspacePath).toBe(root)
+    expect(fs.existsSync(path.join(root, payload.data.runDir, 'game-proposals.md'))).toBe(true)
+    const outside = tempDir('game-route-dsh04-outside-')
+    const bad = await handler(new Request('http://localhost/api/plan-divergence/game', {
+      method: 'POST', body: JSON.stringify({ brief: BRIEF, aiReview: false, workspacePath: outside }),
+    }))
+    expect(JSON.stringify(await bad.json())).toContain('GAME_HTTP_WORKSPACE_INVALID')
+  })
+
   it('runs the dual-track workflow with optional AI review and returns UI-ready data', async () => {
     const root = tempDir('game-route-root-')
     const handler = createGameDesignFetchHandler({ provider: 'mock', allowRealProviders: false }, root)

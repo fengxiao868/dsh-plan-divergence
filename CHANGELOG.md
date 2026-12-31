@@ -2,6 +2,13 @@
 
 本项目遵循语义化版本（`MAJOR.MINOR.PATCH`）。
 
+## [0.1.6] - 2027-01-01
+
+### 修复
+
+- **DSH 0.4 工作区兼容**：DSH `0.4.0-rc.2` 的 `workspaceRegistry.list()` 不再在每条记录上暴露 `path`，目录路径由 `workspaceRegistry.environments.mainDirectory(workspace.defaultEnvironmentId)` 提供。插件后端现在同时支持旧版 `path` 和 0.4 的 `defaultEnvironmentId` 解析，修复侧边栏所有工作区都显示「所选工作区不可访问或已失效，请重新选择。」（`GAME_HTTP_WORKSPACE_INVALID`）的问题；`engines.dsh` 支持 `^0.3.0-rc.5 || ^0.4.0-rc.2`。
+- **验证**：14 个测试文件、164 项测试通过；全量源码口径 Statements 88.74% / Branches 76.39% / Functions 90.66% / Lines 91.74%；本机 DSH `0.4.0-rc.2` 重新加载插件返回 applied、无告警。
+
 ## [0.1.5] - 2026-12-27
 
 ### 改进

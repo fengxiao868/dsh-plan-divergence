@@ -28035,7 +28035,26 @@ function createCreativeReviewFetchHandler(rawConfig, source = process.cwd(), hos
 function installGameDesignRoute(ctx, rawConfig) {
   if (typeof ctx.inject !== "function") return;
   ctx.inject(["connection", "workspaceRegistry"], (host) => {
-    const workspaces = () => host.workspaceRegistry.list();
+    const workspaces = () => {
+      const registry3 = host.workspaceRegistry;
+      const result = [];
+      for (const item of registry3.list()) {
+        if (item && typeof item.path === "string" && item.path !== "") {
+          result.push({ path: item.path });
+          continue;
+        }
+        const environmentId = item && typeof item.defaultEnvironmentId === "string" ? item.defaultEnvironmentId : item && typeof item.id === "string" ? item.id : null;
+        if (environmentId === null) continue;
+        const environments = registry3.environments;
+        if (!environments || typeof environments.mainDirectory !== "function") continue;
+        try {
+          const dir = environments.mainDirectory(environmentId);
+          if (typeof dir === "string" && dir !== "") result.push({ path: dir });
+        } catch {
+        }
+      }
+      return result;
+    };
     const registry2 = host.connection?.fetch;
     if (!registry2 || typeof registry2.register !== "function") return;
     const setup = () => {

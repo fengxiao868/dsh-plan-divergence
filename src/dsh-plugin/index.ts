@@ -66,8 +66,18 @@ interface MinimalToolContext {
 
 type WorkspaceSource = string | (() => readonly { path: string }[])
 
+/** DSH 0.4 workspace records carry an environment id; older versions carried `path` directly. */
+interface RegisteredWorkspaceLike {
+  path?: unknown
+  id?: unknown
+  defaultEnvironmentId?: unknown
+}
+
 interface MinimalInjectedHost {
-  workspaceRegistry: { list(): readonly { path: string }[] }
+  workspaceRegistry: {
+    list(): readonly RegisteredWorkspaceLike[]
+    environments?: { mainDirectory(id: unknown): string }
+  }
   connection?: {
     fetch?: {
       register(route: { path: string; methods: string[]; requestBody: 'buffered' | 'streaming'; fetch: (request: Request) => Promise<Response> }): () => unknown
@@ -792,7 +802,29 @@ export function createCreativeReviewFetchHandler(rawConfig?: PlanDivergencePlugi
 function installGameDesignRoute(ctx: MinimalToolContext, rawConfig?: PlanDivergencePluginConfig): void {
   if (typeof ctx.inject !== 'function') return
   ctx.inject(['connection', 'workspaceRegistry'], (host) => {
-    const workspaces = () => host.workspaceRegistry.list()
+    const workspaces = (): readonly { path: string }[] => {
+      const registry = host.workspaceRegistry
+      const result: { path: string }[] = []
+      for (const item of registry.list()) {
+        if (item && typeof item.path === 'string' && item.path !== '') {
+          result.push({ path: item.path })
+          continue
+        }
+        const environmentId = item && typeof item.defaultEnvironmentId === 'string'
+          ? item.defaultEnvironmentId
+          : (item && typeof item.id === 'string' ? item.id : null)
+        if (environmentId === null) continue
+        const environments = registry.environments
+        if (!environments || typeof environments.mainDirectory !== 'function') continue
+        try {
+          const dir = environments.mainDirectory(environmentId)
+          if (typeof dir === 'string' && dir !== '') result.push({ path: dir })
+        } catch {
+          // A workspace whose environment cannot be resolved is treated as unavailable.
+        }
+      }
+      return result
+    }
     const registry = host.connection?.fetch
     if (!registry || typeof registry.register !== 'function') return
     const setup = (): (() => void) => {
